@@ -1,0 +1,22 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow506075.legendrian_contact_surface_genus_bound",
+    "Mathoverflow506075.legendrian_low_surface_genus_zero",
+    "Mathoverflow506075.legendrian_planar_is_line",
+    "Mathoverflow506075.legendrian_subquadratic_genus_bound",
+    "Mathoverflow506075.mathoverflow_506075_question2_false",
+    "Mathoverflow506075.mathoverflow_506075_question3",
+    "Mathoverflow506075.fermat_kummer_duality_legendrian_family",
+    "Mathoverflow506075.binary_line_kummer_duality_legendrian_family",
+    "Mathoverflow506075.legendrian_genus_over_degree_unbounded",
+    "Mathoverflow506075.mathoverflow_506075_question1"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

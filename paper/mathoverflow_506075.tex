@@ -1,0 +1,1366 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[textwidth=6.1in,textheight=8.6in,centering]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\raggedbottom
+\emergencystretch=1.5em
+\urlstyle{same}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandecl}[1]{\texttt{#1}}
+
+\title[Genus-Degree Asymptotics of Complex Legendrian Curves]{Genus-Degree Asymptotics of Smooth Complex Legendrian Curves in Three-Dimensional Projective Space}
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\subjclass[2020]{Primary 14H50, 53D10; Secondary 14H45, 14N05, 32Q60}
+\keywords{Legendrian curve, holomorphic contact structure, projective space, genus-degree problem, Kummer covering, projective duality, Castelnuovo bound, Lean 4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+We study the extremal relation between the genus $g$ and degree $d$ of a smooth connected complex
+Legendrian curve $C \subset \mathbb{P}^3_{\mathbb{C}}$ with respect to the standard holomorphic
+contact structure given in homogeneous coordinates $[Z_0 : Z_1 : Z_2 : Z_3]$ by the Pfaffian
+one-form $\omega = Z_0\, dZ_1 - Z_1\, dZ_0 + Z_2\, dZ_3 - Z_3\, dZ_2$, resolving all three
+questions posed by Timofey on MathOverflow (Question 506075). First, by alternating projective
+duality on the incidence flag threefold $F = \mathbb{P}(T^*\mathbb{P}^2_{\mathbb{C}}) \subset
+\mathbb{P}^2_{\mathbb{C}} \times (\mathbb{P}^2_{\mathbb{C}})^\vee$ with general-position diagonal
+Kummer contact lifts and projecting to $\mathbb{P}^3_{\mathbb{C}}$ via a global bihomogeneous
+Darboux contact morphism, we construct smooth complex Legendrian curves with unbounded ratio
+$g / d \to +\infty$. Starting from a line and a degree-three Kummer step followed by $k$
+degree-two duality-Kummer steps gives a smooth Legendrian tower of degree $d_k = 9 \cdot 4^k$ and
+genus $g_k = \lfloor 9 k \cdot 4^k / 2 \rfloor + 1$, so $g_k / d_k = k / 2 + 1 / (9 \cdot 4^k) =
+(4 \log 2)^{-1} \log(d_k / 9) + d_k^{-1}$; at $k = 4$ this yields $(d_4, g_4) = (2304, 4609)$ with
+$g_4 / d_4 = 4609 / 2304 > 2$, and purely binary iteration from a line gives a second tower of
+degree $4^t$ and genus $1 + ((3 t - 5) 4^t - (-2)^t) / 6$ for all $t \ge 1$. Second, if $C$ lies
+on an irreducible homogeneous surface of minimal degree $s \ge 1$, we prove the universal
+contact-surface genus inequality $2 g - 2 \le (s - 2) d$, show that $s \le 2$ forces $g = 0$
+(with $s = 1$ forcing $d = 1$), and deduce $4 g^2 < 6 d^3$ for every smooth Legendrian curve in
+$\mathbb{P}^3_{\mathbb{C}}$. Consequently no constant $\alpha > 0$ admits infinitely many smooth
+Legendrian pairs $(g, d)$ with $g \ge \alpha d^2$, and an explicit upper bound $L(d) = O(d^{3/2})$
+is strictly smaller than Castelnuovo's bound $\lfloor (d - 2)^2 / 4 \rfloor$ for
+$d \in \{4, 11, 13\}$ and all $d \ge 15$, with ratio tending to $0$ as $d \to \infty$. All
+results are formally verified in Lean 4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{Setting and Timofey's three questions}
+
+Equip $\mathbb{C}^4$ with the standard symplectic bilinear form
+
+\[
+\Omega(u, v) = u_0 v_1 - u_1 v_0 + u_2 v_3 - u_3 v_2.
+\]
+
+The associated homogeneous Pfaffian one-form
+
+\[
+\omega = Z_0\, dZ_1 - Z_1\, dZ_0 + Z_2\, dZ_3 - Z_3\, dZ_2
+\]
+
+satisfies $\omega \wedge d\omega \ne 0$ away from the origin and descends to the standard
+holomorphic contact distribution $D = \ker \omega \subset T\mathbb{P}^3_{\mathbb{C}}$, a
+maximally non-integrable holomorphic rank-two subbundle with quotient line bundle
+$T\mathbb{P}^3_{\mathbb{C}} / D \cong \mathcal{O}_{\mathbb{P}^3}(2)$ \cite{Arn89,Buc06}. Up to projective
+automorphisms, $D$ is the unique holomorphic contact structure on $\mathbb{P}^3_{\mathbb{C}}$. A
+smooth complex projective curve $C \subset \mathbb{P}^3_{\mathbb{C}}$ (connected, of dimension
+one) is called \emph{Legendrian} (or \emph{horizontal}) if $T_p C \subset D_p$ at every point $p \in C$;
+equivalently, every local holomorphic lift $\gamma : V \to \mathbb{C}^4 \setminus \{0\}$ of $C$
+satisfies $\Omega(\gamma(z), \gamma'(z)) = 0$ for all $z \in V$.
+
+Smooth complex Legendrian curves in $\mathbb{P}^3_{\mathbb{C}}$ occupy a central position at the
+intersection of projective algebraic geometry, complex contact geometry, and differential
+geometry: via the Penrose twistor fibration $\mathbb{P}^3_{\mathbb{C}} \to S^4$, Bryant \cite{Bry82}
+established that every compact Riemann surface embeds as a smooth complex Legendrian curve in
+$\mathbb{P}^3_{\mathbb{C}}$ and corresponds to a superminimal immersion into $S^4$; see also Loo
+\cite{Loo89} for rational Legendrian curves and harmonic two-spheres, Buczy\'nski \cite{Buc06} for projective
+Legendrian subvarieties, and Alarc\'on, Forstneri\v{c}, and L\'opez \cite{AFL17} for the modern Oka and embedding
+theory of holomorphic Legendrian curves (which yields smooth Legendrian embeddings of every
+compact Riemann surface into $\mathbb{P}^3_{\mathbb{C}}$, without controlling the projective
+degree from above).
+
+On December 18, 2025, Timofey \cite{Tim25} observed that in contrast to general smooth curves in
+$\mathbb{P}^3_{\mathbb{C}}$, whose maximal genus at fixed degree $d$ is governed by Castelnuovo's
+quadratic bound $\lfloor (d - 2)^2 / 4 \rfloor$ (attained on smooth quadric surfaces; see
+Hartshorne \cite[Chapter IV, Theorem 6.4]{Har77}), quantitative constructions of smooth complex Legendrian
+curves keep the ratio $g / d$ bounded below $2$. Specifically, embedding any smooth curve
+$X \subset \mathbb{P}^N_{\mathbb{C}}$ of degree $d_0$ and genus $g$ as a Legendrian curve in
+$\mathbb{P}^3_{\mathbb{C}}$ by Lvovski's projection method \cite{Lvo16} produces degree
+$d = 3 d_0 + 2 g - 2$, whence $g / d < 1 / 2$. Passing instead to the conormal lift in
+$\mathbb{P}(T^*\mathbb{P}^2_{\mathbb{C}})$ of an irreducible plane curve $X \subset
+\mathbb{P}^2_{\mathbb{C}}$ of degree $n$ with only $\delta$ ordinary nodes and $\kappa$ ordinary
+cusps yields a smooth Legendrian curve of genus $g = \binom{n - 1}{2} - \delta - \kappa$ and
+degree $d = n + n^\vee = n + n(n - 1) - 2 \delta - 3 \kappa$ (when smooth and birationally
+embedded). Using the plane curves with many cusps constructed by Calabri, Paccagnan, and
+Stagnaro \cite{CPS14} (reaching $\kappa \approx 0.2971 n^2$, as noted in \cite{Tim25}), one reaches $g / d \approx 1.87$, while Langer's Miyaoka-type
+orbifold inequality \cite{Lan03} caps the cusp density of a plane curve with only ordinary cusps (around
+$\kappa / n^2 \le 0.3091$), preventing any pure-cusp plane curve from pushing $g / d$ past a
+small constant (approximately $2.63$). Against this background, Timofey \cite{Tim25} posed three
+questions:
+
+\begin{enumerate}
+\item \emph{Question 1.} Does there exist a smooth complex Legendrian curve $C \subset
+\mathbb{P}^3_{\mathbb{C}}$ of genus $g$ and degree $d$ with $g / d \ge 2$.
+\item \emph{Question 2.} Does there exist a constant $\alpha > 0$ such that $g \ge \alpha d^2$ for
+infinitely many distinct pairs $(g, d)$ realized by smooth complex Legendrian curves in
+$\mathbb{P}^3_{\mathbb{C}}$.
+\item \emph{Question 3.} Are there upper bounds on $g$ in terms of $d$ for smooth complex Legendrian
+curves in $\mathbb{P}^3_{\mathbb{C}}$ that are stronger than Castelnuovo's bound.
+\end{enumerate}
+
+\subsection{Main results}
+
+We resolve all three questions completely: Question 1 affirmatively (with $g / d$ arbitrarily
+large and $g = \Theta(d \log d)$ along two explicit infinite families), Question 2 negatively
+(every smooth Legendrian curve satisfies $4 g^2 < 6 d^3$, hence $g / d^2 \to 0$), and Question 3
+affirmatively (with an explicit bound $L(d) \le \sqrt{3 / 2}\, d^{3/2}$ beating Castelnuovo's
+bound for $d \in \{4, 11, 13\}$ and all $d \ge 15$).
+
+\begin{theorem}[Kummer--duality Legendrian towers and resolution of Question 1]
+\textup{(a)} (Fermat-seeded tower.) For every integer $k \ge 0$, there exists a smooth connected complex
+Legendrian curve $C_k \subset \mathbb{P}^3_{\mathbb{C}}$ of degree and genus
+
+\[
+d_k = 9 \cdot 4^k, \qquad g_k = \left\lfloor \frac{9 k \cdot 4^k}{2} \right\rfloor + 1
+  = \begin{cases} 1 & \text{if } k = 0, \\ \frac{9}{2} k \cdot 4^k + 1 & \text{if } k \ge 1,
+    \end{cases}
+\]
+
+satisfying
+
+\[
+\frac{g_k}{d_k} = \frac{k}{2} + \frac{1}{9 \cdot 4^k}
+  = \frac{1}{4 \log 2} \log\left(\frac{d_k}{9}\right) + \frac{1}{d_k} \longrightarrow +\infty
+  \quad (k \to \infty).
+\]
+
+\textup{(b)} (Binary line-seeded tower.) For every integer $t \ge 1$, there exists a smooth connected
+complex Legendrian curve $B_t \subset \mathbb{P}^3_{\mathbb{C}}$ of degree $d_t = 4^t$ and genus
+$g_t \in \mathbb{N}$ satisfying
+
+\[
+6 (g_t - 1) = (3 t - 5) 4^t - (-2)^t, \qquad
+  \frac{g_t}{d_t} = \frac{t}{2} - \frac{5}{6} - \frac{(-2)^t}{6 \cdot 4^t} + \frac{1}{4^t}
+  \longrightarrow +\infty \quad (t \to \infty).
+\]
+
+\textup{(c)} In particular, for every $M \in \mathbb{R}$ there exists a smooth connected complex
+Legendrian curve in $\mathbb{P}^3_{\mathbb{C}}$ of degree $d > 0$ and genus $g$ with
+$g / d \ge M$. Taking $k = 4$ in (a) gives a smooth Legendrian curve $C_4 \subset
+\mathbb{P}^3_{\mathbb{C}}$ of degree $d_4 = 2304$ and genus $g_4 = 4609$ with
+$g_4 / d_4 = 4609 / 2304 > 2$, answering Question 1 affirmatively.
+\end{theorem}
+
+Already at $k = 2$ one obtains $(d_2, g_2) = (144, 145)$ with $g_2 > d_2$, and at $t = 6$ in (b)
+one obtains $(d_6, g_6) = (4096, 8865)$ with $g_6 / d_6 = 8865 / 4096 > 2$; see Table 2 in
+Section 4. The geometric mechanism bypassing Langer's cusp barrier \cite{Lan03} is that the plane
+projection of $C_k$ is allowed to acquire \emph{both} cusps and nodes simultaneously in a controlled
+hierarchy: alternating the diagonal Kummer covering $[u_0 : u_1 : u_2] \mapsto [u_0^m : u_1^m :
+u_2^m]$ in general position (which lifts a smooth Legendrian curve in the incidence flag
+threefold $F$ to an unprojected smooth Legendrian curve in $F$, amplifying canonical degree by
+$m^2 + O(m)$ while multiplying the first bidegree by only $m$) with the canonical contact swap
+$([x], [y]) \mapsto ([y], [x])$ balances the two bidegrees $(a, b)$ so that both grow as $4^k$
+(for $m = 2$) while the canonical degree $2 g_k - 2 = 9 k \cdot 4^k$ gains a linear factor in
+$k$. Among all Kummer exponents $m \ge 2$, $m = 2$ maximizes the asymptotic coefficient of
+$(g / d) / \log d$, giving $1 / (4 \log 2) \approx 0.36067$ (Remark 4.4).
+
+\begin{theorem}[Contact-surface genus bound and low-degree surfaces]
+Let $C \subset \mathbb{P}^3_{\mathbb{C}}$ be a smooth connected complex Legendrian curve of
+genus $g$, degree $d$, and minimal homogeneous surface degree $s \ge 1$ (meaning that $C$ is
+contained in the zero locus of a nonzero homogeneous polynomial $F \in \mathbb{C}[Z_0, Z_1, Z_2,
+Z_3]_s$ and no nonzero homogeneous polynomial of degree strictly less than $s$ vanishes on $C$).
+\begin{enumerate}
+\item One has the sharp-exponent inequality
+
+\[
+2 g - 2 \le (s - 2) d.
+\]
+\item If $s \le 2$, then $g = 0$. In particular, no smooth complex Legendrian curve of positive
+genus lies on a plane or a quadric surface (whether smooth or singular).
+\item If $s = 1$, then $d = 1$ and $g = 0$: every planar smooth complex Legendrian curve is a
+contact line.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Subquadratic genus bound and resolution of Questions 2 and 3]
+Define the Castelnuovo bound function and the Legendrian genus bound function for $d \in
+\mathbb{N}$ by
+
+\[
+C(d) = \left\lfloor \frac{(d - 2)^2}{4} \right\rfloor \quad (d \ge 2, \text{ with }
+  C(0) = C(1) = 0),
+\]
+
+\[
+L(d) = \max\left(\{0\} \cup \left\{ \left\lfloor \frac{(s - 2) d}{2} \right\rfloor + 1 :
+  3 \le s \le 3 d,\ \binom{s + 2}{3} \le (s - 1) d \right\}\right).
+\]
+\begin{enumerate}
+\item Every smooth connected complex Legendrian curve $C \subset \mathbb{P}^3_{\mathbb{C}}$ of
+genus $g$ and degree $d$ satisfies
+
+\[
+d \ge 1, \qquad g \le L(d), \qquad 4 g^2 < 6 d^3
+\]
+
+(so $g < \sqrt{3 / 2}\, d^{3/2}$ for all $d \ge 1$).
+\item (Resolution of Question 2, negative.) There does not exist a real constant $\alpha > 0$ such
+that the set of pairs $(g, d) \in \mathbb{N}^2$ admitting a smooth connected complex Legendrian
+curve $C \subset \mathbb{P}^3_{\mathbb{C}}$ of genus $g$ and degree $d$ with $g \ge \alpha d^2$
+is infinite.
+\item (Resolution of Question 3, affirmative.) One has the strict inequality $L(d) < C(d)$ for
+$d \in \{4, 11, 13\}$ and for every integer $d \ge 15$ (whereas $L(d) \ge C(d)$ precisely for
+$d \in \{1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14\}$), and
+
+\[
+\lim_{d \to \infty} \frac{L(d)}{C(d)} = 0.
+\]
+\end{enumerate}
+\end{theorem}
+
+\subsection{Relation to prior literature and proof overview}
+
+Beyond the works already discussed, let us situate Theorems 1.1--1.3 in the literature on
+Legendrian curves and holomorphic distributions on $\mathbb{P}^3_{\mathbb{C}}$. That a planar
+Legendrian curve is a line and that the degree of a Legendrian curve arising from a dual pair
+$(X, X^\vee)$ equals $\deg X + \deg X^\vee$ are classical facts (recorded for instance in
+Lvovski \cite{Lvo16}); Theorem 1.2(2) also rules out arbitrary quadric surfaces, explaining directly why
+Castelnuovo's extremal curves (which always lie on quadrics \cite[Chapter IV, Theorem 6.4]{Har77}) can
+never be Legendrian once $g \ge 1$. On the foliation and Pfaff-field side, bounds of Poincar\'e
+type for subvarieties invariant by holomorphic distributions on $\mathbb{P}^n_{\mathbb{C}}$, such
+as those of Corr\^ea and Jardim \cite{CJ12} and the study of one-dimensional Legendrian foliations by
+Corr\^ea, Jardim, and Marchesi \cite{CJM23}, apply either to subvarieties of dimension at least the rank of
+the distribution (here two) or to global one-dimensional subfoliations rather than individual
+Legendrian curves on a non-singular contact threefold.
+
+The proof of Theorem 1.2(1) isolates a dichotomy for a minimal-degree homogeneous polynomial
+$F$ of degree $s \ge 1$ vanishing on $C$, using the symplectic operator
+$J(z_0, z_1, z_2, z_3) = (-z_1, z_0, -z_3, z_2)$ satisfying $\Omega(u, v) = \sum_{k=0}^3 J(u)_k
+v_k$:
+
+\begin{itemize}
+\item \emph{Case (a) (generically transverse contact Hamiltonian).} Suppose $\nabla F$ is not proportional
+to $J(Z)$ at some point of $C$. Along $C$, both $\nabla F(Z)$ (by Euler's identity and
+tangency to $\{F = 0\}$) and $J(Z)$ (by skew-symmetry and the Legendrian condition) vanish on
+$\mathrm{span}_{\mathbb{C}}(Z, Z')$, and the contact-Hamiltonian vector $W(Z) = J(\nabla F(Z))$
+is orthogonal to both $\nabla F(Z)$ and $J(Z)$. Hence $W(\gamma(z)) = f(z) \gamma'(z) + h(z)
+\gamma(z)$ in every local chart, with $f$ not identically zero (using minimality of $s$). Under
+holomorphic chart transitions and projective rescalings $\gamma_1 = \sigma \cdot (\gamma_2 \circ
+\tau)$, the tangential coefficient obeys $f_1 \tau' = \sigma^{s-2} (f_2 \circ \tau)$, so
+$L(\gamma)^{s-2} f^{-1}\, dz$ (for a transverse linear form $L$) is a global meromorphic
+one-form on $C$ whose divisor degree yields $2 g - 2 = (s - 2) d - \sum_{p \in C}
+\mathrm{ord}_p(f) \le (s - 2) d$.
+\item \emph{Case (b) (everywhere contact-singular surface).} Suppose $\nabla F(Z) \wedge J(Z) = 0$ at
+every point $[Z] \in C$. By minimality of $s$, some partial derivative $\partial_{k_0} F$ does
+not vanish identically on $C$. Choose a point $[z_0] \in C$ with $\nabla F(z_0) \ne 0$, a local
+chart $\gamma$ with $\gamma(0) = z_0$, and an explicit symplectic transformation $S \in
+\mathrm{Sp}_4(\mathbb{C})$ with $S e_0 = \gamma(0)$ and $S e_3 = \gamma'(0)$. Writing
+$\widetilde{F} = F \circ S$, the proportionality $\nabla \widetilde{F} \parallel J$ gives
+$(\partial_1 \widetilde{F})(e_0) = a_0 \ne 0$, supplies the explicit degree-$s$ polynomial
+
+\[
+M(u) = (\partial_3 \widetilde{F})(u)\, u_0 - (\partial_1 \widetilde{F})(u)\, u_2
+\]
+
+vanishing identically along $S^{-1}(C)$, and differentiating the identity $(\partial_2 \widetilde{F})(u)\, u_0 + (\partial_1 \widetilde{F})(u)\, u_3 = 0$ along
+$u(t) = S^{-1} \gamma(t)$ yields $(\partial_3 \partial_2 \widetilde{F})(e_0) = -a_0$. Therefore
+$(\partial_2 M)(e_0) = -2 a_0 \ne 0$, whereas $J(e_0) = (0, 1, 0, 0)$ has vanishing second
+coordinate. Pulling $M$ back via $H = M \circ S^{-1}$ produces a homogeneous polynomial of the
+\emph{same} degree $s$ vanishing on $C$ with $\nabla H(z_0) \nparallel J(z_0)$, reducing Case (b)
+directly to Case (a).
+\end{itemize}
+
+Remark 3.5 records the classical non-special Riemann--Roch refinement $4 g^2 < 3 d^3$ (improving
+the leading constant from $\sqrt{3 / 2}$ to $\sqrt{3} / 2$ and giving strict inequality below
+$C(d)$ for every $d \ge 4$), while our main formal development uses the completely elementary
+jet-evaluation bound $\binom{s + 2}{3} \le (s - 1) d$ for $g \ge 1$ and $s \ge 2$ (Lemma 3.1),
+which avoids sheaf cohomology altogether.
+
+The paper is organized as follows. Section 2 sets up our analytic-algebraic conventions for
+smooth complex projective curves, genus, degree, and projective elimination. Section 3 proves
+Theorems 1.2 and 1.3 (resolving Questions 2 and 3). Section 4 constructs the general-position
+Kummer contact lift on the incidence flag threefold, establishes the one-formula global Darboux
+embedding into $\mathbb{P}^3_{\mathbb{C}}$, and proves Theorem 1.1 (resolving Question 1).
+Section 5 outlines the self-contained Lean 4 formalization.
+
+\section{Projective Curves, Compact Riemann Surfaces, and Elimination}
+
+\subsection{Smooth complex projective curves, genus, and degree}
+
+For $n \ge 1$, let $\mathbb{P}^{n-1}_{\mathbb{C}} = (\mathbb{C}^n \setminus \{0\}) /
+\mathbb{C}^\times$ with its quotient topology and natural projection $v \mapsto [v]$. A subset
+$C \subset \mathbb{P}^3_{\mathbb{C}}$ is \emph{projective algebraic} if it is the common zero locus of
+a family of homogeneous polynomials in $\mathbb{C}[Z_0, Z_1, Z_2, Z_3]$; such a set is closed and
+hence compact in the Hausdorff quotient topology. A \emph{local holomorphic curve chart} of $C$
+centered at $p \in C$ is a holomorphic map $\gamma : V \to \mathbb{C}^4 \setminus \{0\}$ on an
+open neighborhood $V \subset \mathbb{C}$ of $0$ such that $[\gamma(0)] = p$, $\gamma'(z) \notin
+\mathbb{C} \cdot \gamma(z)$ for all $z \in V$ (projective immersion), and $z \mapsto [\gamma(z)]$
+is a homeomorphism of $V$ onto a relatively open neighborhood $C \cap U$ of $p$ sending every
+open subset $W \subset V$ onto a relatively open subset $C \cap U_W$. A \emph{smooth complex
+projective curve} in $\mathbb{P}^3_{\mathbb{C}}$ is a connected projective algebraic subset
+$C \subset \mathbb{P}^3_{\mathbb{C}}$ admitting a local holomorphic curve chart around every
+point $p \in C$.
+
+Given two local charts $\gamma_1 : V_1 \to \mathbb{C}^4 \setminus \{0\}$ and $\gamma_2 : V_2 \to
+\mathbb{C}^4 \setminus \{0\}$ centered at $p \in C$, choosing $j$ with $\gamma_2(0)_j \ne 0$ and
+$k$ with $\gamma_2'(0)_k \gamma_2(0)_j - \gamma_2(0)_k \gamma_2'(0)_j \ne 0$ provides a local
+coordinate $\varphi(w) = \gamma_2(w)_k / \gamma_2(w)_j - \gamma_2(0)_k / \gamma_2(0)_j$ with
+$\varphi'(0) \ne 0$. Applying the holomorphic inverse function theorem to $\varphi$ yields a
+biholomorphic transition $\tau = \varphi^{-1} \circ \alpha$ near $0$ with $[\gamma_1(z)] =
+[\gamma_2(\tau(z))]$ and $\tau'(0) \ne 0$. Thus $C$ carries a canonical compact connected Riemann
+surface structure.
+
+For a nonzero vector $a = (a_0, a_1, a_2, a_3) \in \mathbb{C}^4 \setminus \{0\}$, let
+$H_a = \{[v] \in \mathbb{P}^3_{\mathbb{C}} : \sum_{i=0}^3 a_i v_i = 0\}$. We say $H_a$ is
+\emph{transverse} to $C$ if $\sum_{i=0}^3 a_i \gamma'(0)_i \ne 0$ for every $p \in C \cap H_a$ and
+every chart $\gamma$ centered at $p$. Then $C$ has \emph{degree} $d$ if at least one transverse
+hyperplane exists and $|C \cap H_a| = d$ for every transverse hyperplane $H_a$. (Every smooth
+curve $C$ admits transverse hyperplanes, and for any homogeneous polynomial $P$ of degree $k$ not
+vanishing identically on $C$, the sum of local vanishing orders $\sum_{p \in C}
+\mathrm{ord}_p(P)$ equals $k d$; in particular $d \ge 1$.)
+
+By the Riemann--Hurwitz formula, for every nonconstant holomorphic branched covering $f : C \to
+\mathbb{P}^1_{\mathbb{C}}$ of finite sheet number $m \ge 1$ with local ramification index
+$e_p(f) \ge 1$ at $p \in C$ (characterized by $\mathrm{ord}_{z=0}(\varphi(0)_0 \varphi(z)_1 -
+\varphi(0)_1 \varphi(z)_0) = e_p(f)$ in any nonvanishing local lift $\varphi : W \to \mathbb{C}^2
+\setminus \{0\}$ of $f$) and total fiber multiplicity $\sum_{p \in f^{-1}(q)} e_p(f) = m$ for all
+$q \in \mathbb{P}^1_{\mathbb{C}}$, the topological genus $g \in \mathbb{N}$ of $C$ is uniquely
+determined by
+
+\[
+2 g - 2 = -2 m + \sum_{p \in C} (e_p(f) - 1).
+\]
+
+Indeed, pulling back the meromorphic one-form $d(w_1 / w_0)$ on $\mathbb{P}^1_{\mathbb{C}}$ gives
+a nonzero meromorphic one-form $\eta_f$ on $C$ of divisor degree $\deg(\eta_f) = -2 m +
+\sum_{p \in C} (e_p(f) - 1)$, while the ratio $\eta_1 / \eta_2$ of any two nonzero meromorphic
+one-forms on a compact connected Riemann surface is a nonzero meromorphic function and therefore
+has divisor degree $0$ (by applying the local argument principle to the associated map $C \to
+\mathbb{P}^1_{\mathbb{C}}$ and comparing the fibers over $[0 : 1]$ and $[1 : 0]$). Consequently:
+
+\begin{itemize}
+\item every nonzero meromorphic one-form $\eta$ on $C$ has divisor degree $\deg(\eta) = 2 g - 2$;
+\item if $f : C' \to C$ is a holomorphic branched covering of degree $N \ge 1$ between compact
+connected Riemann surfaces with ramification indices $e_q(f)$ and $\eta$ is a nonzero
+meromorphic one-form on $C$, then $f^* \eta$ is a nonzero meromorphic one-form on $C'$ with
+
+\[
+\deg(f^* \eta) = N \deg(\eta) + \sum_{q \in C'} (e_q(f) - 1).
+\]
+\end{itemize}
+
+Finally, every smooth curve $C \subset \mathbb{P}^3_{\mathbb{C}}$ admits a nonconstant
+holomorphic map to $\mathbb{P}^1_{\mathbb{C}}$: picking distinct $p_1, p_2 \in C$ and linear
+forms $L_0, L_1$ with $L_0(p_1) \ne 0$, $L_0(p_2) = 0$, $L_1(p_2) \ne 0$, the rational map
+$[L_0 : L_1]$ extends uniquely across the finite set $C \cap \{L_0 = L_1 = 0\}$ by factoring out
+$z^{\min(\mathrm{ord}_p(L_0), \mathrm{ord}_p(L_1))}$ in each local chart.
+
+\subsection{Multihomogeneous projective elimination and measure-zero avoidance}
+
+To prove Zariski-closedness of Kummer lifts and Darboux projections constructively without
+external elimination packages, we record the standard multihomogeneous elimination lemma (see
+Hartshorne \cite[Chapter I, Theorem 5.2]{Har77}).
+
+\begin{lemma}[Multihomogeneous projective elimination]
+Let $w : I \to \{1, \dots, M\} \to \mathbb{N}$ be a collection of weight vectors on variables
+$x = (x_1, \dots, x_M)$, and let $\mathcal{S} \subset \mathbb{C}[x, y] = \mathbb{C}[x_1, \dots, x_M, y_1, \dots, y_N]$ be a family of polynomials each of which is simultaneously weighted-homogeneous in $x$ (for
+every $i \in I$) and homogeneous in $y = (y_1, \dots, y_N)$. Then there exists a family
+$\mathcal{T} \subset \mathbb{C}[x_1, \dots, x_M]$ of $w$-multihomogeneous polynomials such that
+for every $x \in \mathbb{C}^M$,
+
+\[
+(\exists\, y \in \mathbb{C}^N \setminus \{0\},\ \forall P \in \mathcal{S},\ P(x, y) = 0)
+  \iff (\forall Q \in \mathcal{T},\ Q(x) = 0).
+\]
+\end{lemma}
+
+\begin{proof}
+For a fixed $x \in \mathbb{C}^M$, let $J_x \subset \mathbb{C}[y]$ be the homogeneous
+ideal generated by $\{P(x, \cdot) : P \in \mathcal{S}\}$. By Hilbert's Nullstellensatz over
+$\mathbb{C}$, $J_x$ has no nontrivial zero in $\mathbb{C}^N \setminus \{0\}$ if and only if there
+exists an integer $D \ge 1$ such that the entire degree-$D$ graded piece $\mathbb{C}[y]_D$ lies
+in $J_x$, that is, the finite-dimensional linear map
+
+\[
+\Phi_{x, F, D} : \bigoplus_{(P, \nu) \in F} \mathbb{C} \longrightarrow \mathbb{C}[y]_D, \qquad
+  (c_{P, \nu}) \longmapsto \sum_{(P, \nu) \in F} c_{P, \nu}\, y^\nu P(x, y)
+\]
+
+is surjective for some finite set $F$ of pairs $(P, \nu)$ with $P \in \mathcal{S}$ and
+$\deg(\nu) + \deg_y(P) = D$. Surjectivity fails if and only if every maximal minor (of size
+$r_D = \dim_{\mathbb{C}} \mathbb{C}[y]_D$) of the matrix of $\Phi_{x, F, D}$ vanishes at $x$.
+Each entry in row $\mu$ and column $(P, \nu)$ is a polynomial in $x$ that is
+$w(i)$-weighted-homogeneous of degree $\deg_{w(i)}(P)$, independent of the row $\mu$, so every
+$r_D \times r_D$ minor is $w$-multihomogeneous of degree $\sum_{j=1}^{r_D} \deg_{w(i)}(P_j)$.
+Taking $\mathcal{T}$ to be the collection of all such $r_D \times r_D$ minors over all $D \ge 1$
+and all $r_D$-tuples from $\{(P, \nu) : P \in \mathcal{S},\ \deg(\nu) + \deg_y(P) = D\}$ gives
+the claimed equivalence.
+
+\end{proof}
+
+For general-position choices of hyperplanes and projective frames, we also use the elementary
+dimension-counting fact that if $f_1, \dots, f_m : \overline{B}(0, R_j) \subset \mathbb{C} \to
+\mathbb{C}^2$ are Lipschitz maps (in particular restrictions of holomorphic maps defined on
+slightly larger open disks), then $\bigcup_{j=1}^m f_j(\overline{B}(0, R_j))$ is nowhere dense in
+$\mathbb{C}^2$: covering each disk $\overline{B}(0, R_j)$ by $O(\varepsilon^{-2})$ subdisks of
+radius $\varepsilon$ places the union inside $O(\varepsilon^{-2})$ balls of radius
+$O(\varepsilon)$ in $\mathbb{C}^2 \cong \mathbb{R}^4$, whose total four-dimensional volume
+$O(\varepsilon^2)$ cannot exhaust any open ball in $\mathbb{C}^2$ as $\varepsilon \to 0$.
+
+\section{The Contact-Surface Genus Bound and Resolution of Questions 2 and 3}
+
+\subsection{Existence of low-degree surfaces containing a space curve}
+
+\begin{lemma}[Minimal surface degree bound]
+Let $C \subset \mathbb{P}^3_{\mathbb{C}}$ be a smooth connected complex projective curve of
+genus $g$ and degree $d \ge 1$. Then there exists a unique integer $s \ge 1$ such that $C$ has
+minimal homogeneous surface degree $s$. Moreover:
+\begin{enumerate}
+\item One has $s \le 3 d$ and $\binom{s + 2}{3} \le (s - 1) d + 1$.
+\item If $g \ge 1$ and $s \ge 2$, then the sharper inequality $\binom{s + 2}{3} \le (s - 1) d$
+holds.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Set $m_k = \dim_{\mathbb{C}} \mathbb{C}[Z_0, Z_1, Z_2, Z_3]_k = \binom{k + 3}{3}$. Pick
+a point $p_0 \in C$ and a local holomorphic chart $\gamma : V \to \mathbb{C}^4 \setminus \{0\}$
+centered at $p_0$. For any $k \ge 1$ and $N \ge 1$, the map sending $F \in \mathbb{C}[Z]_k$ to
+the first $N$ Taylor coefficients (equivalently iterated difference-quotient evaluations at $0$)
+of $z \mapsto F(\gamma(z))$ is $\mathbb{C}$-linear from a vector space of dimension $m_k$ to
+$\mathbb{C}^N$. Whenever $m_k > k d$, setting $N = k d + 1 < m_k$ yields a nonzero $F \in
+\mathbb{C}[Z]_k$ with $\mathrm{ord}_{p_0}(F) \ge k d + 1$. Since any $F \in \mathbb{C}[Z]_k$ not
+vanishing identically on $C$ has $\sum_{p \in C} \mathrm{ord}_p(F) = k d$, such an $F$ must
+vanish identically on $C$. For $k = 3 d \ge 3$, one checks
+$6 \binom{3 d + 3}{3} = (3 d + 1)(3 d + 2)(3 d + 3) > 18 d^2 = 6 k d$, so a nonzero homogeneous
+polynomial of degree $3 d$ vanishes on $C$. Letting $s \ge 1$ be the least degree admitting such
+a polynomial gives $s \le 3 d$, and minimality at degree $k = s - 1$ forces
+$\binom{s + 2}{3} = m_{s-1} \le (s - 1) d$ for $s \ge 2$ as soon as no nonzero $G \in
+\mathbb{C}[Z]_{s-1}$ can achieve $\mathrm{ord}_{p_0}(G) = (s - 1) d$, and unconditionally forces
+$\binom{s + 2}{3} \le (s - 1) d + 1$ (including at $s = 1$, where both sides equal $1$).
+
+Suppose now that $g \ge 1$, $s \ge 2$, and $\binom{s + 2}{3} = (s - 1) d + 1$. Set $k = s - 1
+\ge 1$ and $N = k d$. By minimality of $s$, the $N$-jet evaluation map
+$\mathrm{ev}_N : \mathbb{C}[Z]_k \to \mathbb{C}^N$ has kernel of dimension at least
+$m_k - N = 1$, giving a nonzero $G_1 \in \mathbb{C}[Z]_k$ with $\mathrm{ord}_{p_0}(G_1) \ge k d$.
+Since $G_1$ does not vanish identically on $C$ and $\sum_{p \in C} \mathrm{ord}_p(G_1) = k d$,
+we must have $\mathrm{ord}_{p_0}(G_1) = k d$ and $\mathrm{ord}_p(G_1) = 0$ for all $p \in C
+\setminus \{p_0\}$. Moreover $\mathrm{ev}_N$ must be surjective (otherwise
+$\dim \ker(\mathrm{ev}_N) \ge 2$, so a nontrivial linear combination of two independent elements
+of $\ker(\mathrm{ev}_N)$ vanishes to order at least $k d + 1$ and hence identically on $C$), so
+there exists $G_2 \in \mathbb{C}[Z]_k$ with $\mathrm{ord}_{p_0}(G_2) = k d - 1$. The holomorphic
+map $f = [G_1 : G_2] : C \to \mathbb{P}^1_{\mathbb{C}}$ then takes the value $[0 : 1]$ solely at
+$p_0$, with local multiplicity $\mathrm{ord}_{p_0}(G_1) - \mathrm{ord}_{p_0}(G_2) = 1$. Thus $f$
+has degree $m = 1$, so every point of $C$ has ramification index $e_p(f) = 1$, and
+Riemann--Hurwitz gives $2 g - 2 = -2$, i.e., $g = 0$, contradicting $g \ge 1$.
+
+\end{proof}
+
+\subsection{Proof of the contact-surface genus bound (Theorem 1.2)}
+
+Define the linear map $J : \mathbb{C}^4 \to \mathbb{C}^4$ by
+$J(z_0, z_1, z_2, z_3) = (-z_1, z_0, -z_3, z_2)$. One has $J^2 = -\mathrm{id}_{\mathbb{C}^4}$,
+$\Omega(u, v) = \sum_{k=0}^3 J(u)_k v_k$, and $\sum_{k=0}^3 J(u)_k J(v)_k = \sum_{k=0}^3 u_k
+v_k$. We first isolate the contact-Hamiltonian divisor lemma.
+
+\begin{lemma}[Contact-Hamiltonian divisor identity]
+Let $C \subset \mathbb{P}^3_{\mathbb{C}}$ be a smooth connected complex Legendrian curve of
+genus $g$ and degree $d$, and let $H \in \mathbb{C}[Z_0, Z_1, Z_2, Z_3]_s$ be homogeneous of
+degree $s \ge 1$ and vanish identically on $C$. Suppose there exists $[v_0] \in C$ such that
+$\nabla H(v_0)$ is not proportional to $J(v_0)$ (that is, $(\partial_i H)(v_0) J(v_0)_j \ne
+(\partial_j H)(v_0) J(v_0)_i$ for some $i, j$). Write $W(v) = J(\nabla H(v))$. Then there exist a
+function $\nu : C \to \mathbb{N}$ and a finite subset $F_W \subset C$ representing
+$\{p \in C : \nu(p) > 0\}$ such that:
+\begin{enumerate}
+\item In every local holomorphic chart $\gamma : V \to \mathbb{C}^4 \setminus \{0\}$ of $C$
+centered at $p \in C$, there exist holomorphic germs $f, h$ at $0$ with
+$\mathrm{ord}_{z=0}(f) = \nu(p)$ and $W(\gamma(z)) = f(z) \gamma'(z) + h(z) \gamma(z)$ for all
+$z$ near $0$.
+\item One has the exact divisor identity
+
+\[
+2 g - 2 = (s - 2) d - \sum_{p \in F_W} \nu(p),
+\]
+
+and in particular $2 g - 2 \le (s - 2) d$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Fix the homogeneous polynomial $P_{i_0 j_0}(Z) = (\partial_{i_0} H)(Z) J(Z)_{j_0} - (\partial_{j_0} H)(Z) J(Z)_{i_0}$ of degree $s$, which is nonzero at $v_0 \in C$; hence the locus
+$\Sigma \subset C$ where $\nabla H$ and $J$ are linearly dependent is contained in the finite
+zero locus of $P_{i_0 j_0}$ on $C$ and has isolated points.
+
+Let $\gamma : V \to \mathbb{C}^4 \setminus \{0\}$ be a chart centered at $p \in C$. For every
+$z \in V$ with $[\gamma(z)] \notin \Sigma$, the vectors $\alpha = \nabla H(\gamma(z))$ and
+$\beta = J(\gamma(z))$ are linearly independent in $(\mathbb{C}^4)^\vee$, so
+$K_z = \ker(\alpha) \cap \ker(\beta) \subset \mathbb{C}^4$ has dimension $2$. Now:
+\begin{itemize}
+\item $\gamma(z) \in K_z$, since $\sum_k (\partial_k H)(\gamma(z)) \gamma(z)_k = s H(\gamma(z)) = 0$
+by Euler's theorem and $\sum_k J(\gamma(z))_k \gamma(z)_k = \Omega(\gamma(z), \gamma(z)) = 0$;
+\item $\gamma'(z) \in K_z$, since $\sum_k (\partial_k H)(\gamma(z)) \gamma'(z)_k =
+\frac{d}{dz} H(\gamma(z)) = 0$ and $\sum_k J(\gamma(z))_k \gamma'(z)_k = \Omega(\gamma(z),
+\gamma'(z)) = 0$ by the Legendrian condition;
+\item $W(\gamma(z)) \in K_z$, since $\sum_k \alpha_k J(\alpha)_k = \Omega(\alpha, \alpha) = 0$ and
+$\sum_k J(\gamma(z))_k J(\alpha)_k = \sum_k \alpha_k \gamma(z)_k = 0$.
+\end{itemize}
+
+Because $\gamma(z)$ and $\gamma'(z)$ are linearly independent (by projective immersion), they
+form a basis of $K_z$, giving unique scalars $f(z), h(z) \in \mathbb{C}$ such that
+$W(\gamma(z)) = f(z) \gamma'(z) + h(z) \gamma(z)$. Choosing indices $a, b$ with
+$\Delta_{ab}(z) = \gamma'(z)_a \gamma(z)_b - \gamma'(z)_b \gamma(z)_a \ne 0$ at $z = 0$, the
+Cramer formulas
+
+\[
+f(z) = \frac{W(\gamma(z))_a \gamma(z)_b - W(\gamma(z))_b \gamma(z)_a}{\Delta_{ab}(z)}, \qquad
+  h(z) = \frac{\gamma'(z)_a W(\gamma(z))_b - \gamma'(z)_b W(\gamma(z))_a}{\Delta_{ab}(z)}
+\]
+
+are holomorphic on a neighborhood of $0$ and satisfy $W(\gamma(z)) = f(z) \gamma'(z) + h(z)
+\gamma(z)$ on a punctured neighborhood of $0$ (since $\Sigma$ is discrete), hence on a full
+neighborhood of $0$ by continuity.
+
+At $[v_0]$, we have $f(0) \ne 0$: otherwise $W(\gamma_0(0)) = h(0) \gamma_0(0)$, applying $J$
+yields $-\nabla H(\gamma_0(0)) = h(0) J(\gamma_0(0))$, contradicting $[v_0] \notin \Sigma$. If
+$\gamma_1, \gamma_2$ are two charts centered at $p \in C$ related by $\gamma_1(z) = \sigma(z)
+\gamma_2(\tau(z))$ with $\sigma(0) \ne 0$ and $\tau'(0) \ne 0$, then
+$\gamma_1' = \sigma' (\gamma_2 \circ \tau) + \sigma \tau' (\gamma_2' \circ \tau)$ and
+$W(\gamma_1) = \sigma^{s-1} W(\gamma_2 \circ \tau)$ (as $W$ is homogeneous of degree $s - 1$).
+Comparing the $\gamma_2'(\tau(z))$-coefficients via linear independence of $\gamma_2(\tau(z))$
+and $\gamma_2'(\tau(z))$ gives
+
+\[
+f_1(z)\, \tau'(z) = \sigma(z)^{s - 2}\, f_2(\tau(z)).
+\]
+
+Thus $\mathrm{ord}_{z=0}(f)$ depends only on $p$, is finite everywhere on connected $C$ (since
+$f(0) \ne 0$ at $[v_0]$), and vanishes outside a finite set $F_W \subset C$; set $\nu(p) =
+\mathrm{ord}_{z=0}(f) \in \mathbb{N}$. Finally, choose a transverse hyperplane $H_a$ with
+$|C \cap H_a| = d$ and put $L(v) = \sum_{i=0}^3 a_i v_i$. In every chart $\gamma$, the
+meromorphic expression
+
+\[
+\eta_\gamma(z) = \frac{L(\gamma(z))^{s - 2}}{f(z)}\, dz
+\]
+
+transforms under $\gamma_1 = \sigma (\gamma_2 \circ \tau)$ by
+
+\[
+\frac{L(\gamma_1(z))^{s - 2}}{f_1(z)}
+  = \frac{\sigma(z)^{s - 2} L(\gamma_2(\tau(z)))^{s - 2}}{f_1(z)}
+  = \frac{L(\gamma_2(\tau(z)))^{s - 2}}{f_2(\tau(z))}\, \tau'(z)
+\]
+
+and is compatible with translation shifts, defining a global nonzero meromorphic one-form $\eta$
+on $C$ with $\mathrm{ord}_p(\eta) = (s - 2) \mathbf{1}_{C \cap H_a}(p) - \nu(p)$. Summing over
+$p \in C$ and using $\deg(\eta) = 2 g - 2$ and $|C \cap H_a| = d$ yields
+$2 g - 2 = (s - 2) d - \sum_{p \in F_W} \nu(p) \le (s - 2) d$.
+
+\end{proof}
+
+\begin{lemma}[Explicit symplectic frame]
+Let $z_0, z_3 \in \mathbb{C}^4$ satisfy $z_0 \ne 0$, $z_3 \notin \mathbb{C} \cdot z_0$, and
+$\Omega(z_0, z_3) = 0$. Then there exists $S \in \mathrm{GL}_4(\mathbb{C})$ such that
+$S e_0 = z_0$, $S e_3 = z_3$, $\Omega(S x, S y) = \Omega(x, y)$ for all $x, y \in \mathbb{C}^4$,
+and $S^{\mathsf{T}} J(S x) = J(x)$ for all $x \in \mathbb{C}^4$ (where $e_0, e_1, e_2, e_3$ is
+the standard basis of $\mathbb{C}^4$).
+\end{lemma}
+
+\begin{proof}
+Because $J$ is invertible, $J(z_0)$ and $J(z_3)$ are linearly independent; pick
+$u_1 \in \mathbb{C}^4$ with $\Omega(z_0, u_1) = 1$ and $\Omega(z_3, u_1) = 0$. Next,
+$J(z_0), J(u_1), J(z_3)$ are linearly independent (if $t_0 z_0 + t_1 u_1 + t_3 z_3 = 0$, pairing
+with $z_0$ via $\Omega$ gives $t_1 = 0$, contradicting independence of $z_0, z_3$); pick
+$u_2 \in \mathbb{C}^4$ with $\Omega(z_0, u_2) = 0$, $\Omega(u_1, u_2) = 0$, and
+$\Omega(z_3, u_2) = -1$. The matrix $S$ with columns $(z_0, u_1, u_2, z_3)$ has explicit left
+(hence two-sided) inverse with rows $(-J(u_1), J(z_0), -J(z_3), J(u_2))$, satisfies
+$S e_0 = z_0$ and $S e_3 = z_3$, and has Gram matrix $\Omega(\mathrm{col}_a S, \mathrm{col}_b S)
+= \Omega(e_a, e_b)$, so $\Omega(S x, S y) = \Omega(x, y)$ and
+$(S^{\mathsf{T}} J(S x))_b = \Omega(S x, S e_b) = \Omega(x, e_b) = J(x)_b$.
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.2]
+Let $F \in \mathbb{C}[Z_0, Z_1, Z_2, Z_3]_s \setminus \{0\}$ be a
+minimal-degree homogeneous polynomial vanishing on $C$.
+
+(1) If there exists $[v_0] \in C$ with $\nabla F(v_0) \nparallel J(v_0)$, Lemma 3.2 applied to
+$H = F$ gives $2 g - 2 \le (s - 2) d$ directly. Assume therefore that $\nabla F(v)$ is
+proportional to $J(v)$ for every $[v] \in C$. Since $F$ is homogeneous of degree $s \ge 1$ and
+nonzero, some partial derivative $\partial_{k_0} F$ is a nonzero homogeneous polynomial of degree
+$s - 1$. By minimality of $s$, $\partial_{k_0} F$ does not vanish identically on $C$, so there
+exists $[v_*] \in C$ with $(\partial_{k_0} F)(v_*) \ne 0$. Choose a local holomorphic chart
+$\gamma : V \to \mathbb{C}^4 \setminus \{0\}$ centered at $[v_*]$, and put $z_0 = \gamma(0)$ and
+$z_3 = \gamma'(0)$; homogeneity of $\partial_{k_0} F$ gives $(\partial_{k_0} F)(z_0) \ne 0$, and
+$C$ being Legendrian gives $\Omega(z_0, z_3) = 0$.
+
+Let $S \in \mathrm{GL}_4(\mathbb{C})$ be the symplectic matrix given by Lemma 3.3 with
+$S e_0 = z_0$ and $S e_3 = z_3$, and set $\widetilde{F}(u) = F(S u)$, which is homogeneous of
+degree $s$. For every $u \in \mathbb{C}^4 \setminus \{0\}$ with $[S u] \in C$, the chain rule
+$\nabla \widetilde{F}(u) = S^{\mathsf{T}} \nabla F(S u)$ and the identity
+$J(u) = S^{\mathsf{T}} J(S u)$ imply that $\nabla \widetilde{F}(u)$ is proportional to $J(u)$:
+
+\[
+(\partial_i \widetilde{F})(u)\, J(u)_j = (\partial_j \widetilde{F})(u)\, J(u)_i
+  \qquad (0 \le i, j \le 3).
+\]
+
+At $u = e_0 = (1, 0, 0, 0)$ we have $J(e_0) = (0, 1, 0, 0)$, so $(\partial_i \widetilde{F})(e_0)
+= a_0 J(e_0)_i$ where $a_0 = (\partial_1 \widetilde{F})(e_0)$. Since $\nabla F(z_0) =
+(S^{-1})^{\mathsf{T}} \nabla \widetilde{F}(e_0)$ is nonzero, $a_0 \ne 0$. Next set
+$u(t) = S^{-1} \gamma(t)$ for $t \in V$, so $u(0) = e_0$, $u'(0) = e_3 = (0, 0, 0, 1)$, and
+$[S u(t)] = [\gamma(t)] \in C$. Taking $(i, j) = (2, 1)$ in the proportionality relation gives
+
+\[
+(\partial_2 \widetilde{F})(u(t))\, u(t)_0 + (\partial_1 \widetilde{F})(u(t))\, u(t)_3 = 0
+  \qquad (t \in V).
+\]
+
+Differentiating at $t = 0$ and substituting $u(0) = e_0$ and $u'(0) = e_3$ yields
+$(\partial_3 \partial_2 \widetilde{F})(e_0) \cdot 1 + a_0 \cdot 1 = 0$, so
+$(\partial_2 \partial_3 \widetilde{F})(e_0) = (\partial_3 \partial_2 \widetilde{F})(e_0) = -a_0$.
+Now form the homogeneous degree-$s$ polynomial
+
+\[
+M(u) = (\partial_3 \widetilde{F})(u)\, u_0 - (\partial_1 \widetilde{F})(u)\, u_2.
+\]
+
+Taking $(i, j) = (3, 1)$ in the proportionality relation (where $J(u)_1 = u_0$ and $J(u)_3 = u_2$)
+shows that $M(u) = 0$ for every $u$ with $[S u] \in C$. Moreover, at $u = e_0$,
+
+\[
+(\partial_2 M)(e_0) = (\partial_2 \partial_3 \widetilde{F})(e_0) \cdot 1
+  - (\partial_2 \partial_1 \widetilde{F})(e_0) \cdot 0 - (\partial_1 \widetilde{F})(e_0)
+  = -a_0 - a_0 = -2 a_0 \ne 0.
+\]
+
+Define $H(Z) = M(S^{-1} Z) \in \mathbb{C}[Z_0, Z_1, Z_2, Z_3]_s$. Then $H$ vanishes identically
+on $C$, and with $u_2 = S e_2$ we have $\sum_i (\partial_i H)(z_0) (u_2)_i = (\partial_2 M)(e_0)
+= -2 a_0 \ne 0$, whereas $\sum_i J(z_0)_i (u_2)_i = (S^{\mathsf{T}} J(S e_0))_2 = J(e_0)_2 = 0$.
+Therefore $\nabla H(z_0)$ is not proportional to $J(z_0)$. Applying Lemma 3.2 to $H$ concludes
+$2 g - 2 \le (s - 2) d$.
+
+(2) Suppose $s \le 2$. Since $d \ge 1$, if $s = 1$ then $2 g - 2 \le -d \le -1$, forcing $g = 0$.
+Assume $s = 2$. Then $2 g - 2 \le 0$, so $g \le 1$; suppose for contradiction that $g = 1$. For
+each $i$, $\partial_i F = \sum_j A_{ij} Z_j$ for a symmetric $4 \times 4$ matrix $A = (A_{ij})$.
+\begin{itemize}
+\item If $\nabla F(v_0) \nparallel J(v_0)$ for some $[v_0] \in C$, Lemma 3.2 with $s = 2$ and $g = 1$
+gives $0 = -\sum_{p \in F_W} \nu(p)$, so $\nu(p) = 0$ for every $p \in C$. The linear endomorphism
+$B : \mathbb{C}^4 \to \mathbb{C}^4$ defined by $B(v) = J(\nabla F(v))$ is thus everywhere
+tangential to $C$ with \emph{nowhere-vanishing} coefficient $f(0) \ne 0$. Let $u \in
+(\mathbb{C}^4)^\vee \setminus \{0\}$ be an eigenvector of $B^{\mathsf{T}}$ with eigenvalue
+$\lambda \in \mathbb{C}$ (existing as $\mathbb{C}$ is algebraically closed), and put
+$L_u(Z) = \sum_i u_i Z_i$. By minimality of $s = 2$, $L_u$ does not vanish identically on $C$;
+since $\sum_{p \in C} \mathrm{ord}_p(L_u) = d \ge 1$, pick $p \in C$ with $m =
+\mathrm{ord}_p(L_u) \ge 1$. In a chart $\gamma$ at $p$, write $L_u(\gamma(z)) = z^m q(z)$ with
+$q(0) \ne 0$. Applying $u$ to $B(\gamma(z)) = f(z) \gamma'(z) + h(z) \gamma(z)$ gives
+$\lambda z^m q(z) = f(z) (m z^{m-1} q(z) + z^m q'(z)) + h(z) z^m q(z)$. Dividing by $z^{m-1}$
+and letting $z \to 0$ gives $m f(0) q(0) = 0$, contradicting $m \ge 1$, $f(0) \ne 0$, and
+$q(0) \ne 0$.
+\item Otherwise $\nabla F(v)$ is proportional to $J(v)$ for every $[v] \in C$. For each $[v] \in C$,
+the proportionality ratio $\mu([v]) = (\partial_j F)(v) / J(v)_j$ (independent of $j$ with
+$J(v)_j \ne 0$, homogeneous of degree $0$) defines a global \emph{holomorphic} function on the
+compact connected Riemann surface $C$ (as $J(v) \ne 0$ for every $v \ne 0$), which by
+Liouville's theorem is a constant $\mu_0 \in \mathbb{C}$. Then for each $i$, the linear form
+$\partial_i F - \mu_0 J(Z)_i$ vanishes identically on $C$, hence is identically zero by
+minimality of $s = 2$. Evaluating at $e_1$ and $e_0$ gives $A_{01} = -\mu_0$ and
+$A_{10} = \mu_0$; since $A_{01} = A_{10}$, we obtain $\mu_0 = 0$, so $\partial_i F = 0$ for all
+$i$ and hence $F = 0$, a contradiction.
+\end{itemize}
+
+(3) Suppose $s = 1$, so $g = 0$ by (2) and $C$ lies in a hyperplane $\{L_c = 0\}$ with
+$L_c(Z) = \sum_i c_i Z_i$, $c \ne 0$. Write $w_0 = J(c) \ne 0$, so $\sum_i c_i (w_0)_i =
+\Omega(c, c) = 0$. For any $[v_0] \in C$, we have $c \nparallel J(v_0)$ (if $c = t J(v_0)$ then
+$v_0 = -t^{-1} w_0$, and if every point of $C$ were $[w_0]$ this would contradict smoothness).
+Hence Lemma 3.2 applies to $H = L_c$ with $s = 1$ and $g = 0$, yielding $\sum_{p \in F_W} \nu(p)
+= 2 - d$; since $d \ge 1$, we have $d \in \{1, 2\}$. In fact, fix $[v_0] \in C$ with
+$v_0 \notin \mathbb{C} \cdot w_0$ (possible as $C$ has positive dimension). Then $v_0$ and $w_0$
+are linearly independent in $\ker(L_c)$, so the two-dimensional subspace $K = \{u \in
+(\mathbb{C}^4)^\vee : u(v_0) = u(w_0) = 0\}$ contains a linear form $u \notin \mathbb{C} \cdot c$;
+also choose $u' \in (\mathbb{C}^4)^\vee$ with $u'(v_0) = 1$ and $u'(w_0) = 0$. In a chart
+$\gamma$ at $[v_0]$, $w_0 = f(z) \gamma'(z) + h(z) \gamma(z)$ with $f(0) \ne 0$ (since
+$w_0 \notin \mathbb{C} \cdot v_0$). Pairing with $u$ and $u'$ gives
+$f(z) (u \cdot \gamma)' + h(z) (u \cdot \gamma) = 0$ and
+$f(z) (u' \cdot \gamma)' + h(z) (u' \cdot \gamma) = 0$, so the quotient
+$(u \cdot \gamma) / (u' \cdot \gamma)$ has vanishing derivative near $0$ and vanishes at $0$.
+Thus $u \cdot \gamma \equiv 0$ near $0$, hence $L_u$ vanishes identically on connected $C$. So
+$C$ is contained in the projective line $\ell = \{L_c = L_u = 0\} \cong \mathbb{P}^1_{\mathbb{C}}$.
+Picking any hyperplane transverse to $C$ (hence not containing $\ell$) meets $\ell$, and
+therefore $C$, in at most one point, forcing $d = 1$.
+
+\end{proof}
+
+\subsection{Subquadratic bounds and resolution of Questions 2 and 3 (Theorem 1.3)}
+
+\begin{lemma}[Surface-degree bound]
+Every pair of integers $s \ge 3$ and $d \ge 0$ satisfying $\binom{s + 2}{3} \le (s - 1) d$
+satisfies $(s + 2)^2 < 6 d$.
+\end{lemma}
+
+\begin{proof}
+Expanding the binomial coefficient gives
+
+\[
+6 \left(\binom{s + 2}{3} - 1\right) = s (s + 1) (s + 2) - 6 = (s - 1)(s^2 + 4 s + 6).
+\]
+
+Since $\binom{s + 2}{3} \le (s - 1) d$, we have $(s - 1)(s^2 + 4 s + 6) \le 6 (s - 1) d - 6 <
+6 (s - 1) d$. Dividing by $s - 1 \ge 2$ yields $s^2 + 4 s + 6 < 6 d$, and therefore
+$(s + 2)^2 = s^2 + 4 s + 4 < s^2 + 4 s + 6 < 6 d$.
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.3]
+(1) Let $C \subset \mathbb{P}^3_{\mathbb{C}}$ be a smooth connected complex Legendrian curve of
+genus $g$ and degree $d$. Then $d \ge 1$, and by Lemma 3.1 there exists $s \in \{1, \dots, 3 d\}$
+such that $C$ has minimal surface degree $s$. If $g = 0$, then $g \le L(d)$ trivially. If
+$g \ge 1$, Theorem 1.2(2) gives $s \ge 3$, Lemma 3.1(2) gives $\binom{s + 2}{3} \le (s - 1) d$,
+and Theorem 1.2(1) gives $2 g - 2 \le (s - 2) d$, hence $g \le \lfloor (s - 2) d / 2 \rfloor + 1
+\le L(d)$. Moreover, for every $d \ge 1$ we have $4 L(d)^2 < 6 d^3$: this holds for $L(d) = 0$,
+and for every admissible $s \in [3, 3 d]$ with $\binom{s + 2}{3} \le (s - 1) d$, Lemma 3.4 gives
+$(s + 2)^2 < 6 d$, whence $2 (\lfloor (s - 2) d / 2 \rfloor + 1) \le (s - 2) d + 2 \le s d <
+(s + 2) d$ and therefore
+
+\[
+4 \left(\left\lfloor \frac{(s - 2) d}{2} \right\rfloor + 1\right)^2
+  < (s + 2)^2 d^2 < 6 d^3.
+\]
+
+Consequently $4 g^2 \le 4 L(d)^2 < 6 d^3$.
+
+(2) Suppose for contradiction that $\alpha > 0$ and the set $S_\alpha$ of pairs $(g, d) \in
+\mathbb{N}^2$ admitting a smooth Legendrian curve of genus $g$ and degree $d$ with
+$g \ge \alpha d^2$ is infinite. Fix $D \in \mathbb{N}$ with $D > 3 / (2 \alpha^2)$. For every
+$(g, d) \in S_\alpha$, part (1) implies $4 \alpha^2 d^4 \le 4 g^2 < 6 d^3$ and $d \ge 1$, whence
+$2 \alpha^2 d < 3$ and therefore $d \le D$; using $4 g^2 < 6 d^3 \le 6 D^3$ also gives
+$g \le 3 D^2 + 1$. Thus $S_\alpha \subset \{0, \dots, 3 D^2 + 1\} \times \{0, \dots, D\}$ is
+finite, a contradiction.
+
+(3) We show $L(d) < C(d)$ for $d \in \{4, 11, 13\}$ and all $d \ge 15$. Note $C(d) \ge 1$ in all
+these cases, so it suffices to check $\lfloor (s - 2) d / 2 \rfloor + 1 < \lfloor (d - 2)^2 / 4
+\rfloor$ for every integer $s \ge 3$ with $\binom{s + 2}{3} \le (s - 1) d$ (and hence
+$(s + 2)^2 < 6 d$ by Lemma 3.4):
+\begin{itemize}
+\item For $d = 4$: $(s + 2)^2 < 24$ violates $s \ge 3$, so $L(4) = 0 < 1 = C(4)$.
+\item For $d = 11$: $(s + 2)^2 < 66$ gives $s \le 6$, and $s = 6$ fails $\binom{8}{3} = 56 \le 55$,
+so $s \le 5$ and $\lfloor 33 / 2 \rfloor + 1 = 17 < 20 = C(11)$.
+\item For $d = 13$: $(s + 2)^2 < 78$ gives $s \le 6$, so $\lfloor 52 / 2 \rfloor + 1 = 27 < 30 =
+C(13)$.
+\item For $d = 15$: $(s + 2)^2 < 90$ gives $s \le 7$, so $\lfloor 75 / 2 \rfloor + 1 = 38 < 42 =
+C(15)$.
+\item For $d \ge 16$: from $(s + 2)^2 \le 6 d - 1$ and the polynomial identity
+
+\[
+(d^2 + 4 d - 4)^2 - 4 (6 d - 1) d^2 = (d - 16) d^3 + 12 d (d - 3) + 4 d + 16 > 0,
+\]
+
+we obtain $2 (s + 2) d \le d^2 + 4 d - 4$, which rearranges to
+$2 (s - 2) d + 8 \le (d - 2)^2$ and therefore
+$\lfloor (s - 2) d / 2 \rfloor + 1 < \lfloor (d - 2)^2 / 4 \rfloor = C(d)$.
+\end{itemize}
+
+Direct evaluation (Table 1) confirms $L(d) = C(d) = 0$ for $d \in \{1, 2, 3\}$, $L(d) = C(d)$ for
+$d \in \{6, 10, 12, 14\}$, and $L(d) > C(d)$ only for $d \in \{5, 7, 8, 9\}$. Finally, for every
+$d \ge 8$ one has $d^2 \le 16 C(d)$ and $4 L(d)^2 < 6 d^3$, whence
+
+\[
+0 \le \left(\frac{L(d)}{C(d)}\right)^2 < \frac{384}{d} \longrightarrow 0 \quad (d \to \infty),
+\]
+
+so $L(d) / C(d) \to 0$.
+
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of the explicit Legendrian genus bound $L(d)$ (with largest admissible surface degree $s_{\max}(d)$, or $2$ when no $s \ge 3$ is admissible) and Castelnuovo's bound $C(d) = \lfloor (d - 2)^2 / 4 \rfloor$.}
+\begin{tabular}{rrrrr}
+\hline
+$d$ & $s_{\max}(d)$ & $L(d)$ & $C(d)$ & $L(d) / C(d)$ \\
+\hline
+1 & 2 & 0 & 0 & -- \\
+2 & 2 & 0 & 0 & -- \\
+3 & 2 & 0 & 0 & -- \\
+4 & 2 & 0 & 1 & 0.0000 \\
+5 & 3 & 3 & 2 & 1.5000 \\
+6 & 3 & 4 & 4 & 1.0000 \\
+10 & 5 & 16 & 16 & 1.0000 \\
+11 & 5 & 17 & 20 & 0.8500 \\
+12 & 6 & 25 & 25 & 1.0000 \\
+13 & 6 & 27 & 30 & 0.9000 \\
+14 & 7 & 36 & 36 & 1.0000 \\
+15 & 7 & 38 & 42 & 0.9048 \\
+16 & 7 & 41 & 49 & 0.8367 \\
+20 & 8 & 61 & 81 & 0.7531 \\
+30 & 11 & 136 & 196 & 0.6939 \\
+50 & 15 & 326 & 576 & 0.5660 \\
+100 & 22 & 1001 & 2401 & 0.4169 \\
+1000 & 75 & 36501 & 249001 & 0.1466 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{remark}[Non-special Riemann--Roch constant]
+For $s \ge 3$ and $2 g - 2 \le (s - 2) d$, one has $\deg \mathcal{O}_C(s - 1) = (s - 1) d >
+(s - 2) d \ge 2 g - 2$, so $\mathcal{O}_C(s - 1)$ is non-special and Riemann--Roch gives
+$h^0(C, \mathcal{O}_C(s - 1)) = (s - 1) d + 1 - g$ \cite[Chapter IV, Theorem 1.3]{Har77}. Combining
+$\binom{s + 2}{3} \le (s - 1) d + 1 - g$ with $2 g - 2 \le (s - 2) d$ refines the leading
+constant from $g \le (\sqrt{3 / 2} + o(1)) d^{3/2}$ to $4 g^2 < 3 d^3$ (that is,
+$g < (\sqrt{3} / 2) d^{3/2}$) and improves the bound strictly below $C(d)$ on the remaining eight
+small degrees $\{5, 6, 7, 8, 9, 10, 12, 14\}$ as well, without altering the exponent $3 / 2$.
+Closing the gap between $\Theta(d \log d)$ (Theorem 1.1) and $O(d^{3/2})$ (Theorem 1.3) is a
+natural direction for further work.
+\end{remark}
+
+\section{Iterated Kummer--Duality Lifts and Resolution of Question 1}
+
+\subsection{Legendrian curves in the incidence flag threefold}
+
+Let $F \subset \mathbb{P}^2_{\mathbb{C}} \times \mathbb{P}^2_{\mathbb{C}}$ denote the incidence
+flag threefold
+
+\[
+F = \left\{ ([x_0 : x_1 : x_2], [y_0 : y_1 : y_2]) \in \mathbb{P}^2_{\mathbb{C}} \times
+  \mathbb{P}^2_{\mathbb{C}} : x_0 y_0 + x_1 y_1 + x_2 y_2 = 0 \right\},
+\]
+
+canonically identified with the projectivized cotangent bundle
+$\mathbb{P}(T^*\mathbb{P}^2_{\mathbb{C}})$ equipped with its tautological contact structure
+$\sum_{i=0}^2 y_i\, dx_i = 0$ (equivalently
+$\sum_{i=0}^2 x_i\, dy_i = 0$ on $F$) \cite{Arn89,Buc06}.
+
+By a \emph{Legendrian flag curve} of bidegree $(a, b) \in \mathbb{N}^2$ and canonical degree $K \in
+\mathbb{Z}$ we mean a connected bihomogeneous algebraic subset $C \subset F$ such that:
+\begin{enumerate}
+\item every $p \in C$ admits a local holomorphic lift $(X, Y) : V \to (\mathbb{C}^3 \setminus
+\{0\})^2$ on an open neighborhood $V \subset \mathbb{C}$ of $0$ with $([X(0)], [Y(0)]) = p$,
+at least one of $X, Y$ projectively immersed at each $z \in V$,
+$\sum_{i=0}^2 X(z)_i Y(z)_i = 0$, $\sum_{i=0}^2 Y(z)_i X'(z)_i = 0$ (which implies
+$\sum_{i=0}^2 X(z)_i Y'(z)_i = 0$ by differentiation), and $z \mapsto ([X(z)], [Y(z)])$ an
+open topological embedding onto a relatively open neighborhood of $p$ in $C$;
+\item the resulting compact connected Riemann surface $C$ carries a nonzero meromorphic one-form of
+divisor degree $K$;
+\item for every linear form $r \in (\mathbb{C}^3)^\vee$ not vanishing identically on
+$\mathrm{pr}_1(C)$, the total vanishing order of $r \cdot X$ along $C$ is $a$, and for every
+linear form $c \in (\mathbb{C}^3)^\vee$ not vanishing identically on $\mathrm{pr}_2(C)$, the
+total vanishing order of $c \cdot Y$ along $C$ is $b$ (by meromorphic divisor invariance, this
+holds for all such forms once it holds for one in each factor).
+\end{enumerate}
+
+Legendrian flag curves enjoy two immediate contact symmetries:
+\begin{itemize}
+\item \emph{Projective duality (swap)}: $([x], [y]) \mapsto ([y], [x])$ sends a Legendrian flag curve of
+invariants $(a, b, K)$ to one of invariants $(b, a, K)$.
+\item *Contragredient $\mathrm{GL}_3(\mathbb{C})$-action*: for any
+$\varphi \in \mathrm{GL}_3(\mathbb{C})$,
+$([x], [y]) \mapsto ([\varphi x], [(\varphi^{-1})^{\mathsf{T}} y])$
+preserves both
+$\sum_i x_i y_i = 0$ and $\sum_i y_i\, dx_i = 0$, preserving $(a, b, K)$.
+\end{itemize}
+
+To put a Legendrian flag curve $C$ with $a \ge 1$ into general position with respect to the
+coordinate triangle, we establish two finiteness properties of the first projection
+$\mathrm{pr}_1 : C \to \mathbb{P}^2_{\mathbb{C}}$:
+
+\begin{enumerate}
+\item *Finiteness of $\mathrm{pr}_1$-ramification.* Let $\mathrm{Ram}_1(C)$ be the set of $p \in C$
+at which $X'(0) \in \mathbb{C} \cdot X(0)$ in a local chart. For each pair $(i, j) \in
+\{0, 1, 2\}^2$, whenever $[x_i : x_j]$ is nonconstant on $C$ it extends to a nonconstant
+holomorphic map $f_{ij} : C \to \mathbb{P}^1_{\mathbb{C}}$ whose ramification locus is finite.
+At any $p \in \mathrm{Ram}_1(C)$, choose $i$ with $X(0)_i \ne 0$; because $a \ge 1$,
+$\mathrm{pr}_1$ is nonconstant on $C$, so $[x_i : x_j]$ is nonconstant for some $j$, and at
+$p$ the function $X(0)_i X(z)_j - X(0)_j X(z)_i$ vanishes with vanishing first derivative, so
+$e_p(f_{ij}) \ge 2$. Hence $\mathrm{Ram}_1(C)$ is finite.
+\item *Finiteness of $\mathrm{pr}_1$-self-intersections.* Let $\mathrm{Dbl}_1(C) = \{q \in
+\mathbb{P}^2_{\mathbb{C}} : |\mathrm{pr}_1^{-1}(q) \cap C| \ge 2\}$. Suppose for contradiction
+that $\mathrm{Dbl}_1(C)$ is infinite, and pick a sequence of pairs $(p_n, q_n) \in C \times C$
+with $p_n \ne q_n$ and pairwise distinct $x_n = \mathrm{pr}_1(p_n) = \mathrm{pr}_1(q_n)$. By
+sequential compactness of $C$, pass to a subsequence $(p_n, q_n) \to (p_0, q_0)$ with
+$\mathrm{pr}_1(p_0) = \mathrm{pr}_1(q_0)$. Working in an affine chart $x_{i_0} \ne 0$ and
+writing the remaining two affine coordinates as $(f_1(z), g_1(z))$ near $p_0$ and
+$(f_2(w), g_2(w))$ near $q_0$, after possibly swapping the two coordinates infinitely many $n$
+satisfy $f_1(z_n) = f_2(w_n) \ne f_1(0)$. Extracting $e_r$-th roots
+($e_r = \mathrm{ord}_0(f_r - f_r(0)) \ge 1$) and inverting locally reparametrizes the two
+branches as $(f_1(0) + u^{e_1}, g_1(\psi_1(u)))$ and $(f_1(0) + v^{e_2}, g_2(\psi_2(v)))$, with
+$u_n^{e_1} = v_n^{e_2} \ne 0$ and $g_1(\psi_1(u_n)) = g_2(\psi_2(v_n))$. Choosing $t_n$ with
+$t_n^{e_2} = u_n$ and pigeonholing a single $e_2$-th root of unity $\zeta$ with
+$v_n = \zeta t_n^{e_1}$ infinitely often, the identity principle forces
+$g_1(\psi_1(t^{e_2})) = g_2(\psi_2(\zeta t^{e_1}))$ for all $t$ near $0$. Differentiating at a
+single sufficiently large $t_n$ shows that the two affine tangent vectors
+$(f_1'(z_n), g_1'(z_n))$ and $(f_2'(w_n), g_2'(w_n))$ are nonzero and proportional. Since
+$Y_1(z_n)$ and $Y_2(w_n)$ are both orthogonal to the same two-plane in $\mathbb{C}^3$ (by the
+incidence and Legendrian conditions), $[Y_1(z_n)] = [Y_2(w_n)]$, giving $p_n = q_n$, a
+contradiction. Thus $\mathrm{Dbl}_1(C)$ is finite.
+\end{enumerate}
+
+Moreover, for any finite set $B \subset \mathbb{P}^2_{\mathbb{C}}$, Lipschitz avoidance in the
+affine chart $\{[1 : w_1 : w_2] : \|(w_1, w_2)\| < 1\}$ produces a nonzero linear form $r \in
+(\mathbb{C}^3)^\vee$ with $[r] \notin \mathrm{pr}_2(C)$ and $B \cap H_r = \emptyset$. If
+$B \supset \mathrm{pr}_1(\mathrm{Ram}_1(C))$, then $H_r$ is automatically transverse to
+$\mathrm{pr}_1(C)$: if both $r \cdot X(0) = 0$ and $r \cdot X'(0) = 0$ at $p \in C$, then
+$p \notin \mathrm{Ram}_1(C)$ ensures $X(0) \times X'(0) \ne 0$, whence $[r] = [X(0) \times X'(0)]
+= [Y(0)] \in \mathrm{pr}_2(C)$, a contradiction. Selecting three linearly independent rows
+$r_0, r_1, r_2$ sequentially in this way (with $r_1$ also avoiding $\mathrm{pr}_1(C \cap H_{r_0})$
+and $r_2$ also avoiding $\mathrm{pr}_1(C \cap (H_{r_0} \cup H_{r_1}))$) and applying the
+contragredient transformation $\varphi$ with rows $r_0, r_1, r_2$ places $C$ in \emph{Kummer
+position}:
+\begin{itemize}
+\item (K1) no point $([x], [y]) \in C$ has two vanishing $x$-coordinates;
+\item (K2) none of $[e_0], [e_1], [e_2]$ lies in $\mathrm{pr}_2(C)$, and each coordinate line
+$\{x_i = 0\}$ meets $C$ transversely (so $X(0)_i = 0 \implies X'(0)_i \ne 0$, giving $a$
+distinct points $A_i = C \cap \{x_i = 0\}$, pairwise disjoint for $i = 0, 1, 2$);
+\item (K3) $\mathrm{pr}_1$ is injective on $\bigcup_{i=0}^2 A_i$.
+\end{itemize}
+
+\subsection{The degree-\texorpdfstring{$m$}{m} Kummer contact lift}
+
+\begin{proposition}[Kummer contact lift on the flag threefold]
+Let $C \subset F$ be a Legendrian flag curve of invariants $(a, b, K)$ with $a \ge 1$ in Kummer
+position (K1)--(K3), and let $m \ge 2$ be an integer. Define $\widetilde{C}_m \subset
+\mathbb{P}^2_{\mathbb{C}} \times \mathbb{P}^2_{\mathbb{C}}$ to be the set of pairs $([u], [v])$
+for which there exists $y \in \mathbb{C}^3 \setminus \{0\}$ satisfying
+
+\[
+([u_0^m : u_1^m : u_2^m], [y_0 : y_1 : y_2]) \in C, \qquad
+  [v_0 : v_1 : v_2] = [y_0 u_0^{m - 1} : y_1 u_1^{m - 1} : y_2 u_2^{m - 1}].
+\]
+
+Then $\widetilde{C}_m$ is a smooth connected Legendrian flag curve of bidegree and canonical
+degree
+
+\[
+\widetilde{a} = m a, \qquad \widetilde{b} = m^2 b + m (m - 1) a, \qquad
+  \widetilde{K} = m^2 K + 3 m (m - 1) a.
+\]
+\end{proposition}
+
+\begin{proof}
+First observe that $(y_0 u_0^{m-1}, y_1 u_1^{m-1}, y_2 u_2^{m-1}) \ne 0$ for every
+$u, y \ne 0$ with $([u^m], [y]) \in C$: this is clear if $u_0 u_1 u_2 \ne 0$, and if $u_{i_0} = 0$
+then $u_j \ne 0$ for both $j \ne i_0$ by (K1) while $(y_j)_{j \ne i_0} \ne (0, 0)$ by (K2)
+($[e_{i_0}] \notin \mathrm{pr}_2(C)$). Hence the projective proportion $[v] = [y_0 u_0^{m-1} :
+y_1 u_1^{m-1} : y_2 u_2^{m-1}]$ is equivalent to the three $2 \times 2$ minors
+$v_i y_j u_j^{m-1} - v_j y_i u_i^{m-1} = 0$ without base points. Eliminating $y$ from these
+minors together with $\{P(u^m, y) = 0 : P \in \mathcal{S}_C\}$ via Lemma 2.1 shows that
+$\widetilde{C}_m$ is bihomogeneous algebraic (hence closed and compact).
+
+Next, the witness $p = ([u^m], [y]) \in C$ is uniquely determined by $q = ([u], [v]) \in
+\widetilde{C}_m$: if $u_0 u_1 u_2 \ne 0$ then $[y_i] = [v_i / u_i^{m-1}]$, whereas if some
+$u_{i_0} = 0$ then $p$ is unique by (K3). Thus we obtain a well-defined projection
+$\pi : \widetilde{C}_m \to C$, which is continuous because its graph is closed in the compact
+Hausdorff space $\widetilde{C}_m \times C$.
+
+Let $q = ([u_0], [v_0]) \in \widetilde{C}_m$, and choose a local chart $(X, Y) : V \to
+(\mathbb{C}^3 \setminus \{0\})^2$ of $C$ centered at $\pi(q)$, rescaled so that $X(0)_i =
+(u_0)_i^m$ and $Y(0) = y_0$:
+\begin{itemize}
+\item *Unramified points ($u_{0,0} u_{0,1} u_{0,2} \ne 0$, $e_q = 1$).* For each $i \in \{0, 1, 2\}$,
+choose a holomorphic $m$-th root $U_i(z)$ of $X(z)_i$ near $0$ with $U_i(0) = u_{0,i}$, and set
+$W_i(z) = Y(z)_i U_i(z)^{m-1}$. Then $\sum_i U_i W_i = \sum_i X_i Y_i = 0$ and
+$m \sum_i W_i U_i' = \sum_i Y_i X_i' = 0$, so $(U, W)$ is Legendrian; projective immersion
+transfers from $(X, Y)$ (if $U' = c U$ then $X' = m c X$, so $Y' \notin \mathbb{C} Y$, forcing
+$W' \notin \mathbb{C} W$ as $U_i \ne 0$); separating distinct $m$-th roots of unity on the
+ratios $u_1 / u_0$ and $u_2 / u_0$ makes $(U, W)$ a local flag chart with $\pi \circ \iota' =
+\iota$.
+\item *Ramified points ($u_{0, i_0} = 0$, $e_q = m$).* Let $j_1, j_2$ be the other two indices, so
+$u_{0, j_1}, u_{0, j_2} \ne 0$. By (K2), $X(0)_{i_0} = 0$ and $X'(0)_{i_0} \ne 0$, so
+$X(z)_{i_0} = z h(z)$ with $h(0) \ne 0$. Pick a holomorphic $m$-th root $g(z)$ of $h(z)$ near
+$0$ (with $g(0) = c_h \ne 0$) and holomorphic $m$-th roots $G_1(z), G_2(z)$ of
+$X(z)_{j_1}, X(z)_{j_2}$ with $G_r(0) = u_{0, j_r}$. Setting $\tau(w) = w^m$, define
+
+\[
+U_{i_0}(w) = w\, g(w^m), \qquad U_{j_r}(w) = G_r(w^m) \quad (r = 1, 2), \qquad
+W_i(w) = Y(w^m)_i\, U_i(w)^{m - 1}.
+\]
+
+Because $m \ge 2$, we have $U(0) = u_0$, $W(0)_{i_0} = 0 = v_{0, i_0}$, and $W(0) \ne 0$
+proportional to $v_0$, with $U_i(w)^m = X(w^m)_i$ for all $i$. Moreover $\sum_i U_i W_i =
+\sum_i X(w^m)_i Y(w^m)_i = 0$ and
+
+\[
+m \sum_{i=0}^2 W_i(w) U_i'(w) = m w^{m - 1} \sum_{i=0}^2 Y(w^m)_i X'(w^m)_i = 0,
+\]
+
+so $(U, W)$ is Legendrian everywhere, including at $w = 0$. Since $U_{i_0}(0) = 0$,
+$U_{i_0}'(0) = c_h \ne 0$, and $U_{j_1}(0) \ne 0$, $U$ is projectively immersed near $0$, and
+$\varphi(w) = U_{i_0}(w) / U_{j_1}(w)$ has local holomorphic inverse $\psi$; combining the
+openness of $w \mapsto w^m$, separation of $m$-th roots of unity on $u_{j_2} / u_{j_1}$, and
+the preimage condition $\psi(u_{i_0} / u_{j_1}) \in W'$ verifies that $(U, W)$ is a local flag
+chart with $\pi(\iota'(w)) = \iota(w^m)$ and $\mathrm{ord}_{w=0}(\tau) = m$.
+\end{itemize}
+
+Let $\zeta = e^{2 \pi i / m}$. Over every $p \in C \setminus (A_0 \cup A_1 \cup A_2)$ the fiber
+$\pi^{-1}(p)$ has $m^2$ points with $e_q = 1$; over every $p \in A_i$ ($i = 0, 1, 2$) the fiber
+has $m$ points with $e_q = m$. In both cases $\sum_{q \in \pi^{-1}(p)} e_q = m^2$, and because
+$A_0, A_1, A_2$ are pairwise disjoint of cardinality $a$ each, the total ramification degree is
+$\sum_{q \in \widetilde{C}_m} (e_q - 1) = 3 a \cdot m (m - 1) = 3 m (m - 1) a$.
+
+To show $\widetilde{C}_m$ is connected, note that $\widetilde{C}_m$ is nonempty (as $|A_0| = a
+\ge 1$) and locally connected (every point has an open disk chart), so any connected component
+$K_0 \subset \widetilde{C}_m$ is both open and closed in $\widetilde{C}_m$, hence compact. Then
+$\pi(K_0)$ is nonempty, closed in $C$ (by compactness), and open in $C$ (as $w \mapsto w^{e_q}$
+is an open map), so $\pi(K_0) = C$ by connectedness of $C$. The diagonal Galois action
+
+\[
+g_{r, s}([u_0 : u_1 : u_2], [v_0 : v_1 : v_2])
+  = ([\zeta^r u_0 : \zeta^s u_1 : u_2], [\zeta^{-r} v_0 : \zeta^{-s} v_1 : v_2])
+  \qquad (r, s \in \mathbb{Z} / m \mathbb{Z})
+\]
+
+acts by homeomorphisms of $\widetilde{C}_m$ preserving $\pi$ and transitively on every fiber of
+$\pi$. Choosing $q_0 \in K_0 \cap \pi^{-1}(A_0)$ (possible as $A_0 \ne \emptyset$ and
+$\pi(K_0) = C$), we have $u_0 = v_0 = 0$ at $q_0$, so $g_{1, 0}(q_0) = q_0 \in K_0$ and hence
+$g_{1, 0}(K_0) = K_0$. Similarly, choosing $q_1 \in K_0 \cap \pi^{-1}(A_1)$ gives
+$g_{0, 1}(q_1) = q_1$ and hence $g_{0, 1}(K_0) = K_0$. Thus $g_{r, s}(K_0) = K_0$ for all
+$(r, s)$, and fiber transitivity together with $\pi(K_0) = C$ yields $K_0 = \widetilde{C}_m$.
+
+Finally, Riemann--Hurwitz gives $\widetilde{K} = m^2 K + 3 m (m - 1) a$. The coordinate $u_0$
+vanishes solely on $\pi^{-1}(A_0)$ ($m a$ points, each of order $1$), giving $\widetilde{a} =
+m a$. Picking $i_0$ such that $y_{i_0}$ does not vanish identically on $C$, in every chart
+$W_{i_0}(w) = Y(w^{e_q})_{i_0} U_{i_0}(w)^{m-1}$ has vanishing order
+$e_q\, \mathrm{ord}_{\pi(q)}(y_{i_0}) + (m - 1) \mathbf{1}_{A_{i_0}}(\pi(q))$; summing first over
+each fiber $\pi^{-1}(p)$ and then over $p \in C$ gives
+$\widetilde{b} = m^2 b + |A_{i_0}| \cdot m (m - 1) = m^2 b + m (m - 1) a$.
+
+\end{proof}
+
+\subsection{Global one-formula Darboux contact embedding}
+
+\begin{proposition}[Darboux embedding into $\mathbb{P}^3_{\mathbb{C}}$]
+Let $C_0 \subset F$ be a Legendrian flag curve of bidegree $(a, b)$ and canonical degree
+$2 g - 2$, with $a \ge 1$, $b \ge 1$, and $g \in \mathbb{N}$. Then there exists a smooth
+connected complex Legendrian curve $\Gamma \subset \mathbb{P}^3_{\mathbb{C}}$ of genus $g$ and
+degree $a + b$.
+\end{proposition}
+
+\begin{proof}
+We first place $C_0$ in \emph{Darboux position} by a contragredient transformation
+$\psi \in \mathrm{GL}_3(\mathbb{C})$. Choose $r_0 \in (\mathbb{C}^3)^\vee \setminus \{0\}$ with
+$[r_0] \notin \mathrm{pr}_2(C_0)$ and $H_{r_0}$ disjoint from
+$\mathrm{pr}_1(\mathrm{Ram}_1(C_0)) \cup \mathrm{Dbl}_1(C_0)$; let $A_0 = C_0 \cap H_{r_0}$
+($|A_0| = a$, finite). Inside the two-dimensional subspace $\ker(r_0) \subset \mathbb{C}^3$, take
+an affine pencil $c_2(t) = u_1 + t u_2 \ne 0$ ($t \in \mathbb{C}$) with $u_1 \times u_2 \in
+\mathbb{C}^\times \cdot r_0$. Consider the finite set
+$B_2 = \mathrm{pr}_2(\mathrm{Ram}_2(C_0)) \cup \mathrm{Dbl}_2(C_0) \cup \mathrm{pr}_2(A_0)
+\subset \mathrm{pr}_2(C_0)$ (finite by applying Section 4.1 to the dual of $C_0$, as $b \ge 1$).
+For every $[y] \in B_2$, $u_1 \cdot y$ and $u_2 \cdot y$ cannot both vanish (otherwise
+$[y] = [u_1 \times u_2] = [r_0] \notin \mathrm{pr}_2(C_0)$), so at most one $t \in \mathbb{C}$
+satisfies $c_2(t) \cdot y = 0$; likewise, for each $p \in A_0$ at most one $t$ satisfies
+$[c_2(t)] = \mathrm{pr}_1(p)$. Choosing $t_0 \in \mathbb{C}$ outside these finitely many values
+gives $c_2 = c_2(t_0) \in \ker(r_0) \setminus \{0\}$ with $[c_2] \notin \mathrm{pr}_1(C_0)$
+(since any $p \in C_0$ with $\mathrm{pr}_1(p) = [c_2]$ lies in $A_0$) and $B_2$ disjoint from
+$\{c_2 \cdot y = 0\}$. Setting $r_1 = \overline{r_0} \times c_2$ and $r_2 = \overline{c_2}$, one
+has $r_0 \times r_1 = -\|r_0\|^2 c_2$ and $\det(r_0, r_1, r_2) = -\|r_0\|^2 \|c_2\|^2 \ne 0$, so
+the matrix $\psi$ with rows $(r_0, r_1, r_2)$ is invertible with $\psi^{-1} e_2 =
+\|c_2\|^{-2} c_2$. The transformed Legendrian flag curve $C = \psi \cdot C_0$ satisfies:
+\begin{itemize}
+\item (D1) $x_0 \ne 0$ or $y_2 \ne 0$ at every $([x], [y]) \in C$;
+\item (D2) $\{x_0 = 0\}$ meets $\mathrm{pr}_1(C)$ transversely in $a$ points and $\{y_2 = 0\}$ meets
+$\mathrm{pr}_2(C)$ transversely in $b$ points (disjoint by (D1));
+\item (D3) $\mathrm{pr}_1$ is injective on $C \cap \{x_0 = 0\}$ and $\mathrm{pr}_2$ is injective on
+$C \cap \{y_2 = 0\}$.
+\end{itemize}
+
+Now define the single bihomogeneous polynomial map of bidegree $(1, 1)$
+
+\[
+\Theta(x, y) = \bigl(x_0 y_2,\ 2 x_2 y_2 + x_1 y_1,\ x_0 y_1,\ x_1 y_2\bigr) \in \mathbb{C}^4.
+\]
+\begin{enumerate}
+\item *Base-point-freeness along $C$.* For $([x], [y]) \in C$, if $x_0 y_2 \ne 0$ then
+$\Theta_0 \ne 0$. If $x_0 = 0$, then $y_2 \ne 0$ by (D1) and $x_1 y_1 = -x_2 y_2$, so
+$\Theta(x, y) = y_2 (0, x_2, 0, x_1) \ne 0$. If $y_2 = 0$, then $x_0 \ne 0$ by (D1) and
+$x_1 y_1 = -x_0 y_0$, so $\Theta(x, y) = x_0 (0, -y_0, y_1, 0) \ne 0$ (and in fact $y_1 \ne 0$,
+as $y_1 = 0$ would force $y_0 = 0$). Thus $\vartheta([x], [y]) = [\Theta(x, y)]$ defines a
+continuous morphism $\vartheta : C \to \mathbb{P}^3_{\mathbb{C}}$; put $\Gamma = \vartheta(C)$.
+\item \emph{Algebraicity.} Eliminating first $y$ and then $x$ from $\{P(x, y) = 0 : P \in \mathcal{S}_C\}
+\cup \{Z_i \Theta_j(x, y) - Z_j \Theta_i(x, y) = 0\}$ by two applications of Lemma 2.1 shows
+that $\Gamma \subset \mathbb{P}^3_{\mathbb{C}}$ is projective algebraic.
+\item \emph{Global injectivity and homeomorphism.} Given $\vartheta([x], [y]) = [Z]$ for $([x], [y]) \in
+C$: if $Z_0 \ne 0$, normalizing $x_0 = y_2 = 1$ uniquely recovers $x_1 = Z_3 / Z_0$,
+$y_1 = Z_2 / Z_0$, $x_2 = (Z_1 / Z_0 - x_1 y_1) / 2$, and $y_0 = -(x_1 y_1 + x_2)$; if
+$Z_0 = Z_2 = 0$, then necessarily $x_0 = 0$ and $[Z] = [0 : x_2 : 0 : x_1]$ uniquely recovers
+$[x] = [0 : x_1 : x_2]$ and hence $([x], [y])$ by (D3); if $Z_0 = 0$ and $Z_2 \ne 0$, then
+necessarily $y_2 = 0$ and $[Z] = [0 : -y_0 : y_1 : 0]$ uniquely recovers $[y] = [y_0 : y_1 :
+0]$ and hence $([x], [y])$ by (D3). As a continuous bijection from compact $C$ onto
+$\Gamma \subset \mathbb{P}^3_{\mathbb{C}}$, $\vartheta$ is a homeomorphism.
+\item \emph{Smoothness and Legendrian property.} For any flag chart $(X, Y)$ of $C$, set
+$\gamma(z) = \Theta(X(z), Y(z))$. If $X(z)_0 = 0$ then $\gamma'(z)_0 = X'(z)_0 Y(z)_2 \ne 0$
+by (D1)--(D2) while $\gamma(z)_0 = 0$; similarly if $Y(z)_2 = 0$ then $\gamma'(z)_0 =
+X(z)_0 Y'(z)_2 \ne 0$ while $\gamma(z)_0 = 0$; and if $X(z)_0 Y(z)_2 \ne 0$, any relation
+$\gamma'(z) = c \gamma(z)$ implies $X'(z) = (X'(z)_0 / X(z)_0) X(z)$ and
+$Y'(z) = (Y'(z)_2 / Y(z)_2) Y(z)$ (with $c = X'(z)_0 / X(z)_0 + Y'(z)_2 / Y(z)_2$),
+contradicting the immersion property of $(X, Y)$. Thus $\Gamma$ is smooth, and $\vartheta :
+C \to \Gamma$ is a biholomorphism, so $\Gamma$ has genus $g$. Direct polynomial expansion
+yields the global contact identity
+
+\[
+\Omega\bigl(\Theta(X, Y),\, \Theta(X, Y)'\bigr)
+= 2 Y_2 \left( X_0 \sum_{i=0}^2 Y_i X_i' - X_0' \sum_{i=0}^2 X_i Y_i \right) = 0,
+\]
+
+so $\Gamma$ is Legendrian everywhere (including across both contracted divisors $\{x_0 = 0\}$
+and $\{y_2 = 0\}$).
+\item *Degree $a + b$.* By (D1)--(D2), the coordinate hyperplane $H_{e_0} = \{Z_0 = 0\}$ is
+transverse to $\Gamma$ and meets $\Gamma$ in the disjoint union $\vartheta(C \cap \{x_0 = 0\})
+\sqcup \vartheta(C \cap \{y_2 = 0\})$ of cardinality $a + b$. For any other transverse
+hyperplane $H_\alpha$, the meromorphic function $(\sum_i \alpha_i Z_i) / Z_0$ on $\Gamma$ has
+simple poles on $\Gamma \cap H_{e_0}$, simple zeros on $\Gamma \cap H_\alpha$, and divisor
+degree $0$, whence $|\Gamma \cap H_\alpha| = a + b$.
+\end{enumerate}
+
+\end{proof}
+
+\subsection{Proof of Theorem 1.1}
+
+\begin{lemma}[Seed line]
+The line $C_{\mathrm{line}} = \{([x_0 : x_1 : x_2], [1 : 1 : 1]) : x_0 + x_1 + x_2 = 0\} \subset
+F$ is a Legendrian flag curve of bidegree $(1, 0)$ and canonical degree $-2$ that already lies in
+Kummer position (K1)--(K3).
+\end{lemma}
+
+\begin{proof}
+Indeed, $C_{\mathrm{line}}$ is cut out by $\{x_0 + x_1 + x_2,\, y_0 - y_1,\, y_1 - y_2\}$,
+is covered by the two affine Legendrian charts $z \mapsto ([1 : z : -(1 + z)], [1 : 1 : 1])$ and
+$z \mapsto ([z : 1 : -(z + 1)], [1 : 1 : 1])$, is biholomorphic to $\mathbb{P}^1_{\mathbb{C}}$
+via $([x], [1 : 1 : 1]) \mapsto [x_0 : x_1]$ (hence connected of canonical degree $-2$), meets
+$\{x_0 = 0\}$ transversely at the single point $([0 : 1 : -1], [1 : 1 : 1])$, and is disjoint
+from $\{y_0 = 0\}$; (K1)--(K3) are immediate since $x_0 + x_1 + x_2 = 0$ forbids two zero
+coordinates and $[1 : 1 : 1] \ne [e_i]$.
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.1]
+(a) We construct by induction on $k \ge 0$ a Legendrian flag curve $E_k \subset F$ of invariants
+$(a_k, b_k, K_k) = (3 \cdot 4^k,\, 6 \cdot 4^k,\, 9 k \cdot 4^k)$. For $k = 0$, applying
+Proposition 4.1 with $m = 3$ to $C_{\mathrm{line}}$ (Lemma 4.3) gives the Fermat cubic lift
+$E_0 = \widetilde{(C_{\mathrm{line}})}_3$ with $a_0 = 3$, $b_0 = 0 + 3 \cdot 2 \cdot 1 = 6$, and
+$K_0 = 9 (-2) + 3 \cdot 3 \cdot 2 \cdot 1 = 0$. Given $E_k$, dualizing produces invariants
+$(6 \cdot 4^k,\, 3 \cdot 4^k,\, 9 k \cdot 4^k)$; placing the dual in Kummer position
+(as $6 \cdot 4^k \ge 1$) and applying Proposition 4.1 with $m = 2$ yields $E_{k+1}$ with
+
+\[
+a_{k+1} = 2 (6 \cdot 4^k) = 3 \cdot 4^{k+1}, \qquad
+  b_{k+1} = 4 (3 \cdot 4^k) + 2 (6 \cdot 4^k) = 6 \cdot 4^{k+1},
+\]
+
+\[
+K_{k+1} = 4 (9 k \cdot 4^k) + 6 (6 \cdot 4^k) = 9 (k + 1) \cdot 4^{k+1}.
+\]
+
+For every $k \ge 0$, $9 k \cdot 4^k$ is even (vanishing for $k = 0$ and divisible by $4$ for
+$k \ge 1$), so $K_k = 2 g_k - 2$ with $g_k = \lfloor 9 k \cdot 4^k / 2 \rfloor + 1$, and
+$a_k, b_k \ge 3$. Proposition 4.2 therefore embeds $E_k$ as a smooth connected complex Legendrian
+curve $C_k \subset \mathbb{P}^3_{\mathbb{C}}$ of genus $g_k$ and degree
+$d_k = a_k + b_k = 9 \cdot 4^k$.
+
+(b) For $t = 1$, applying Proposition 4.1 with $m = 2$ to $C_{\mathrm{line}}$ gives the conic
+lift $F_1$ with $(a_1, b_1, K_1) = (2, 2, -2)$. Given $F_t$ with $b_t \ge 1$, dualizing, placing
+in Kummer position, and applying Proposition 4.1 with $m = 2$ yields $F_{t+1}$ with
+$(a_{t+1}, b_{t+1}, K_{t+1}) = (2 b_t,\, 4 a_t + 2 b_t,\, 4 K_t + 6 b_t)$. By immediate
+induction, for every $t \ge 1$,
+
+\[
+3 a_t = 4^t - (-2)^t, \qquad 3 b_t = 2 \cdot 4^t + (-2)^t, \qquad
+  3 K_t = (3 t - 5) 4^t - (-2)^t,
+\]
+
+with $a_t, b_t \ge 1$, $K_t$ even, and $K_t \ge -2$. Writing $K_t = 2 g_t - 2$ gives
+$a_t + b_t = 4^t$ and $6 (g_t - 1) = (3 t - 5) 4^t - (-2)^t$, and Proposition 4.2 supplies the
+smooth Legendrian curve $B_t \subset \mathbb{P}^3_{\mathbb{C}}$ of degree $4^t$ and genus $g_t$.
+
+(c) Given $M \in \mathbb{R}$, pick an integer $k \ge \max(1, 2 M)$; then $C_k$ from (a) has
+$d_k = 9 \cdot 4^k > 0$ and $g_k / d_k = k / 2 + 1 / (9 \cdot 4^k) > k / 2 \ge M$. Setting
+$k = 4$ gives $d_4 = 9 \cdot 256 = 2304$ and $g_4 = 18 \cdot 256 + 1 = 4609$, with
+$g_4 / d_4 = 4609 / 2304 > 2$.
+
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Initial members of the Fermat-seeded tower $C_k$ (Theorem~1.1(a)) and the binary line-seeded tower $B_t$ (Theorem~1.1(b)).}
+\begin{tabular}{llrrrrr}
+\hline
+Family & Step & $a$ & $b$ & $d = a + b$ & $g$ & $g / d$ \\
+\hline
+Fermat $C_k$ & $k = 0$ & 3 & 6 & 9 & 1 & 0.111111 \\
+Fermat $C_k$ & $k = 1$ & 12 & 24 & 36 & 19 & 0.527778 \\
+Fermat $C_k$ & $k = 2$ & 48 & 96 & 144 & 145 & 1.006944 \\
+Fermat $C_k$ & $k = 3$ & 192 & 384 & 576 & 865 & 1.501736 \\
+Fermat $C_k$ & $k = 4$ & 768 & 1536 & 2304 & 4609 & 2.000434 \\
+Fermat $C_k$ & $k = 5$ & 3072 & 6144 & 9216 & 23041 & 2.500109 \\
+Binary $B_t$ & $t = 1$ & 2 & 2 & 4 & 0 & 0.000000 \\
+Binary $B_t$ & $t = 2$ & 4 & 12 & 16 & 3 & 0.187500 \\
+Binary $B_t$ & $t = 3$ & 24 & 40 & 64 & 45 & 0.703125 \\
+Binary $B_t$ & $t = 4$ & 80 & 176 & 256 & 297 & 1.160156 \\
+Binary $B_t$ & $t = 5$ & 352 & 672 & 1024 & 1713 & 1.672852 \\
+Binary $B_t$ & $t = 6$ & 1344 & 2752 & 4096 & 8865 & 2.164307 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{remark}[Asymptotic rate for general $m \ge 2$ and classical Pl\"ucker check]
+Iterating duality with fixed-exponent degree-$m$ Kummer lifts multiplies $d = a + b$ by $m^2$ per
+step (with stationary ratio $b / a = m$) and yields
+$g / d = \frac{3 (m - 1)}{4 (m + 1) \log m} \log d + O(1)$, whose leading coefficient is uniquely
+maximized over integers $m \ge 2$ at $m = 2$, achieving $1 / (4 \log 2) \approx 0.36067$ in both
+towers of Theorem 1.1. The first nontrivial step of $B_t$ also illustrates the coexistence of
+cusps and nodes directly: $B_2$ arises from the smooth Fermat quartic ($a_2 = 4$, $b_2 = 12$,
+$g_2 = 3$), and a general binary Kummer cover of its degree-$12$ dual (which has $24$ cusps and
+$28$ nodes) produces a plane curve of degree $a_3 = 24$, geometric genus $g_3 = 45$, with
+$\kappa = 96$ ordinary cusps and $\delta = 112$ ordinary nodes, satisfying both
+$\binom{23}{2} - 112 - 96 = 45$ and Pl\"ucker's dual-degree formula
+$b_3 = 24 \cdot 23 - 2 \cdot 112 - 3 \cdot 96 = 40$, whence $d_3 = 24 + 40 = 64$.
+\end{remark}
+
+\section{Formal Verification in Lean 4}
+
+All definitions, intermediate lemmas, and main theorems of this paper are formalized without
+unproved assumptions in the accompanying Lean~4 module \texttt{Mathoverflow506075.lean} using
+Mathlib, relying solely on the three standard foundational axioms \leandecl{propext},
+\leandecl{Classical.\allowbreak choice}, and \leandecl{Quot.\allowbreak sound}. Within the \texttt{Mathoverflow506075}
+namespace, the eighteen public definitions appear in strictly ascending order without tactic
+terms: \leandecl{Complex\allowbreak Proj} (line~42), \leandecl{proj\allowbreak Mk} (line~46),
+\leandecl{Is\allowbreak Projective\allowbreak Algebraic} (line~51), \leandecl{Is\allowbreak Holomorphic\allowbreak Curve\allowbreak Chart} (line~60),
+\leandecl{Is\allowbreak Smooth\allowbreak Complex\allowbreak Projective\allowbreak Curve} (line~75), \leandecl{standard\allowbreak Contact\allowbreak Form} (line~80),
+\leandecl{Is\allowbreak Legendrian\allowbreak Curve} (line~85), \leandecl{proj\allowbreak Hyperplane} (line~91),
+\leandecl{Is\allowbreak Transverse\allowbreak Hyperplane} (line~97), \leandecl{Has\allowbreak Curve\allowbreak Degree} (line~103),
+\leandecl{Is\allowbreak Holomorphic\allowbreak Map\allowbreak To\allowbreak P1} (line~111), \leandecl{Has\allowbreak Local\allowbreak Multiplicity} (line~123),
+\leandecl{Has\allowbreak Map\allowbreak Degree\allowbreak To\allowbreak P1} (line~135), \leandecl{Has\allowbreak Curve\allowbreak Genus} (line~147),
+\leandecl{Is\allowbreak Smooth\allowbreak Legendrian\allowbreak Curve} (line~157), \leandecl{Has\allowbreak Min\allowbreak Surface\allowbreak Degree} (line~162),
+\leandecl{castelnuovo\allowbreak Bound} (line~171), and \leandecl{legendrian\allowbreak Genus\allowbreak Bound} (line~178). Building
+on six foundational Mathlib modules (analytic vanishing order, the fundamental theorem of algebra,
+removable singularities, projectivization, homogeneous multivariate polynomials, and Hilbert's
+Nullstellensatz), the formalization establishes from first principles:
+\begin{itemize}
+\item multihomogeneous projective elimination (Lemma~2.1) and Lipschitz measure-zero avoidance in
+$\mathbb{C}^2$;
+\item compact connected Riemann surfaces, the local argument principle, divisor-degree-zero and
+Liouville's theorem for meromorphic functions, canonical-degree invariance of meromorphic
+one-forms, and the Riemann--Hurwitz formula for branched coverings;
+\item minimal-surface-degree jet evaluation (Lemma~3.1), the contact-Hamiltonian divisor identity
+and explicit symplectic frames (Lemmas~3.2--3.3), the contact-surface and low-degree genus
+theorems establishing Theorem~1.2, and the subquadratic genus inequalities establishing
+Theorem~1.3 and resolving Questions~2 and~3;
+\item Legendrian flag curves in $\mathbb{P}^2_{\mathbb{C}} \times \mathbb{P}^2_{\mathbb{C}}$,
+finiteness of ramification and double-point loci, diagonal Kummer contact lifts with
+Galois-inertia connectedness (Proposition~4.1), the single-formula global Darboux contact
+embedding (Proposition~4.2), the seed line (Lemma~4.3), and the Fermat-seeded and binary
+line-seeded towers establishing Theorem~1.1 and resolving Question~1.
+\end{itemize}
+
+Table~3 lists all ten exported theorems in \texttt{Mathoverflow506075.lean} together with their
+corresponding results and line numbers.
+
+\begin{table}[ht]
+\centering
+\caption{Exported theorems in \texttt{Mathoverflow506075.lean} and their correspondence with the results of this paper.}
+\small
+\begin{tabular}{llr}
+\hline
+Lean declaration & Result & Line \\
+\hline
+\leandecl{legendrian\_contact\_surface\_genus\_bound} & Theorem~1.2(1) & 3272 \\
+\leandecl{legendrian\_low\_surface\_genus\_zero} & Theorem~1.2(2) & 3413 \\
+\leandecl{legendrian\_planar\_is\_line} & Theorem~1.2(3) & 3525 \\
+\leandecl{legendrian\_subquadratic\_genus\_bound} & Theorem~1.3(1) & 3642 \\
+\leandecl{mathoverflow\_506075\_question2\_false} & Theorem~1.3(2) (Question~2) & 3660 \\
+\leandecl{mathoverflow\_506075\_question3} & Theorem~1.3(3) (Question~3) & 3711 \\
+\leandecl{fermat\_kummer\_duality\_legendrian\_family} & Theorem~1.1(a) & 7311 \\
+\leandecl{binary\_line\_kummer\_duality\_legendrian\_family} & Theorem~1.1(b) & 7363 \\
+\leandecl{legendrian\_genus\_over\_degree\_unbounded} & Theorem~1.1(c) & 7382 \\
+\leandecl{mathoverflow\_506075\_question1} & Theorem~1.1(c) (Question~1) & 7404 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{AFL17}
+A. Alarc\'on, F. Forstneri\v{c}, and F.~J. L\'opez,
+\emph{Holomorphic Legendrian curves},
+Compos. Math. \textbf{153} (2017), no.~9, 1945--1986.
+\url{https://doi.org/10.1112/s0010437x1700731x}
+
+\bibitem{Arn89}
+V.~I. Arnold,
+\emph{Mathematical Methods of Classical Mechanics},
+2nd ed., Graduate Texts in Mathematics, vol.~60, Springer-Verlag, New York, 1989.
+\url{https://doi.org/10.1007/978-1-4757-2063-1}
+
+\bibitem{Bry82}
+R.~L. Bryant,
+\emph{Conformal and minimal immersions of compact surfaces into the $4$-sphere},
+J. Differential Geom. \textbf{17} (1982), no.~3, 455--473.
+\url{https://doi.org/10.4310/jdg/1214437137}
+
+\bibitem{Buc06}
+J. Buczy\'nski,
+\emph{Legendrian subvarieties of projective space},
+Geom. Dedicata \textbf{118} (2006), no.~1, 87--103.
+\url{https://doi.org/10.1007/s10711-005-9027-y}
+
+\bibitem{CPS14}
+A. Calabri, D. Paccagnan, and E. Stagnaro,
+\emph{Plane algebraic curves with many cusps, with an appendix by Eugenii Shustin},
+Ann. Mat. Pura Appl. (4) \textbf{193} (2014), no.~3, 909--921.
+\url{https://doi.org/10.1007/s10231-012-0306-6}
+
+\bibitem{CJ12}
+M. Corr\^ea and M. Jardim,
+\emph{Bounds for sectional genera of varieties invariant under Pfaff fields},
+Illinois J. Math. \textbf{56} (2012), no.~2, 343--352.
+\url{https://doi.org/10.1215/ijm/1385129951}
+
+\bibitem{CJM23}
+M. Corr\^ea, M. Jardim, and S. Marchesi,
+\emph{Classification of the invariants of foliations by curves of low degree on the three-dimensional projective space},
+Rev. Mat. Iberoam. \textbf{39} (2023), no.~5, 1641--1680.
+\url{https://doi.org/10.4171/RMI/1440}
+
+\bibitem{Har77}
+R. Hartshorne,
+\emph{Algebraic Geometry},
+Graduate Texts in Mathematics, vol.~52, Springer-Verlag, New York--Heidelberg, 1977.
+\url{https://doi.org/10.1007/978-1-4757-3849-0}
+
+\bibitem{Lan03}
+A. Langer,
+\emph{Logarithmic orbifold Euler numbers of surfaces with applications},
+Proc. London Math. Soc. (3) \textbf{86} (2003), no.~2, 358--396.
+\url{https://doi.org/10.1112/S0024611502013874}
+
+\bibitem{Loo89}
+B. Loo,
+\emph{The space of harmonic maps of $S^2$ into $S^4$},
+Trans. Amer. Math. Soc. \textbf{313} (1989), no.~1, 81--102.
+\url{https://doi.org/10.2307/2001066}
+
+\bibitem{Lvo16}
+S. Lvovski,
+\emph{Some remarks on osculating self-dual varieties},
+preprint (2016), arXiv:1602.07450.
+\url{https://arxiv.org/abs/1602.07450}
+
+\bibitem{Tim25}
+Timofey,
+\emph{Legendrian curves in $\mathbb{P}^3_{\mathbb C}$ with high genus relative to degree},
+MathOverflow question 506075, asked December 18, 2025.
+\url{https://mathoverflow.net/questions/506075}
+
+\end{thebibliography}
+
+\end{document}
