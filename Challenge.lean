@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Nullstellensatz
 
 @[expose] public section
 
+set_option maxSynthPendingDepth 3
+
 namespace Mathoverflow506075
 
 abbrev ComplexProj (n : ℕ) : Type :=

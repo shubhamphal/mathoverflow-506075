@@ -348,10 +348,10 @@ private lemma c1_0 {m n : ℕ} (x : Fin m → ℂ) (y : Fin n → ℂ)
       Sum.elim_inl, Sum.elim_inr, MvPolynomial.eval_C, MvPolynomial.eval_X] at *; rw [a])
 private noncomputable def c1_y {m n : ℕ} (P : MvPolynomial (Fin m ⊕ Fin n) ℂ)
     (b : Fin n →₀ ℕ) : MvPolynomial (Fin m) ℂ :=
-  MvPolynomial.coeff b (MvPolynomial.eval₂Hom (c1_C.comp c1_C) (Sum.elim (c1_C ∘ c1_X) c1_X) P)
+  (MvPolynomial.eval₂Hom (c1_C.comp c1_C) (Sum.elim (c1_C ∘ c1_X) c1_X) P).coeff b
 private lemma c1_Y {m n : ℕ} (P : MvPolynomial (Fin m ⊕ Fin n) ℂ)
     (a : Fin m →₀ ℕ) (b : Fin n →₀ ℕ) :
-    MvPolynomial.coeff a (c1_y P b) = MvPolynomial.coeff (Finsupp.sumElim a b) P := by
+    (c1_y P b).coeff a = P.coeff (Finsupp.sumElim a b) := by
   induction P using MvPolynomial.induction_on' with
   | add p q hp hq =>
     simp only [c1_y, map_add, MvPolynomial.coeff_add] at *; rw [hp, hq]
@@ -379,7 +379,7 @@ private lemma c1_Y {m n : ℕ} (P : MvPolynomial (Fin m ⊕ Fin n) ℂ)
     rw [c1_y, he, hs, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]; simp only [hi]
     by_cases hv : v = b <;> simp [hv, MvPolynomial.coeff_monomial]
 private lemma c1_z {m n : ℕ} (x : Fin m → ℂ) (P : MvPolynomial (Fin m ⊕ Fin n) ℂ)
-    (b : Fin n →₀ ℕ) : c1_e x (c1_y P b) = MvPolynomial.coeff b (c1_F x P) := by
+    (b : Fin n →₀ ℕ) : c1_e x (c1_y P b) = (c1_F x P).coeff b := by
   rw [c1_y, ← MvPolynomial.coeff_map]; congr 1
   rw [c1_F, MvPolynomial.bind₁, MvPolynomial.map_eval₂Hom]
   exact MvPolynomial.eval₂Hom_congr (RingHom.ext fun _ => by simp)
@@ -390,7 +390,7 @@ private lemma c1_v {m n : ℕ} (u : Fin m → ℕ) (v : Fin n → ℕ) (a : Fin 
   simp [Finsupp.weight_apply, Finsupp.sum_fintype, Fintype.sum_sum_type]
 private lemma c1_h {m n : ℕ} (x : Fin m → ℂ) {P : MvPolynomial (Fin m ⊕ Fin n) ℂ} {d : ℕ}
     (hP : c1_w (Sum.elim 0 1) P d) : (c1_F x P).IsHomogeneous d := fun b hb => by
-  rw [← c1_z] at hb; have ⟨a, ha⟩ : ∃ a, MvPolynomial.coeff a (c1_y P b) ≠ 0 := by
+  rw [← c1_z] at hb; have ⟨a, ha⟩ : ∃ a, (c1_y P b).coeff a ≠ 0 := by
     by_contra h; exact hb (by
       rw [show c1_y P b = 0 from MvPolynomial.ext _ _ fun a =>
         not_not.1 fun e => h ⟨a, e⟩, map_zero])
@@ -413,7 +413,7 @@ private lemma c1_i {n d : ℕ} (u : Fin n →₀ ℕ) (h : Finsupp.weight 1 u = 
   · exact e ▸ h
   · exact False.elim (hv rfl)
 private lemma c1_j {n : ℕ} (s u : Fin n →₀ ℕ) (p : MvPolynomial (Fin n) ℂ) :
-    MvPolynomial.coeff u (c1_m s 1 * p) = if s ≤ u then MvPolynomial.coeff (u - s) p else 0 := by
+    (c1_m s 1 * p).coeff u = if s ≤ u then p.coeff (u - s) else 0 := by
   rw [MvPolynomial.coeff_mul]; split_ifs with h
   · rw [Finset.sum_eq_single (s, u - s)]
     · simp
@@ -428,7 +428,7 @@ private lemma c1_j {n : ℕ} (s u : Fin n →₀ ℕ) (p : MvPolynomial (Fin n) 
 private lemma c1_r {n d D : ℕ} {f : MvPolynomial (Fin n) ℂ} (hf : f.IsHomogeneous d) :
     c1_H D f = if d = D then f else 0 := by
   ext u; rw [MvPolynomial.coeff_homogeneousComponent, Finsupp.degree_eq_weight_one]
-  by_cases hc : MvPolynomial.coeff u f = 0
+  by_cases hc : f.coeff u = 0
   · split_ifs <;> simp [hc]
   · have := hf hc; split_ifs with h1 h2 h2
     exacts [rfl, False.elim (h2 (this.symm.trans h1)), False.elim (h1 (this.trans h2)), rfl]
@@ -446,7 +446,7 @@ private lemma c1_t {n : ℕ} (A : Set (MvPolynomial (Fin n) ℂ))
   | smul r p _ hp =>
     rw [smul_eq_mul, ← MvPolynomial.support_sum_monomial_coeff r, Finset.sum_mul, map_sum]
     refine Submodule.sum_mem _ fun s _ => ?_
-    rw [show c1_m s (MvPolynomial.coeff s r) * p = MvPolynomial.coeff s r • (c1_m s 1 * p) by
+    rw [show c1_m s (r.coeff s) * p = r.coeff s • (c1_m s 1 * p) by
       simp [MvPolynomial.monomial_eq, Algebra.smul_def, mul_assoc], map_smul]
     refine Submodule.smul_mem _ _ ?_; let k : ℕ := Finsupp.weight 1 s
     have sb {u : Fin n →₀ ℕ} (h : s ≤ u) : k + Finsupp.weight (1 : Fin n → ℕ) (u - s) =
@@ -458,7 +458,7 @@ private lemma c1_t {n : ℕ} (A : Set (MvPolynomial (Fin n) ℂ))
       by_cases h : s ≤ u
       · have hu := sb h; split_ifs with h1 h2 h2 <;>
           simp only [c1_j, if_pos h, MvPolynomial.coeff_homogeneousComponent,
-            Finsupp.degree_eq_weight_one, f1, MvPolynomial.coeff_zero]
+            Finsupp.degree_eq_weight_one, f1, MvPolynomial.coeff_zero, Finsupp.zero_apply]
         · exact (if_pos (by omega)).symm
         · omega
         · exact (if_neg (by omega)).symm
@@ -519,7 +519,7 @@ private lemma multihomog_proj_elim {ι : Type*} {m n : ℕ} (w : ι → Fin m �
     · exact MvPolynomial.isWeightedHomogeneous_zero ℂ _ _
   · have kp (D : ℕ) (g : monomsOfDeg n D → G D) : c1_e x (F D g) =
         (Matrix.of fun r c : monomsOfDeg n D =>
-          MvPolynomial.coeff r.1 (c1_m (g c).1.2.2 1 * c1_F x (g c).1.1)).det := by
+          (c1_m (g c).1.2.2 1 * c1_F x (g c).1.1).coeff r.1).det := by
       simp only [F, RingHom.map_det, RingHom.mapMatrix_apply]; congr 1; ext r c
       simp only [Matrix.map_apply, Matrix.of_apply, E, c1_j]; split_ifs <;> simp [c1_z]
     suffices hn : (¬∃ y, y ≠ 0 ∧ ∀ P ∈ S, c1_e (Sum.elim x y) P = 0) ↔
@@ -558,11 +558,11 @@ private lemma multihomog_proj_elim {ι : Type*} {m n : ℕ} (w : ι → Fin m �
         rw [← MvPolynomial.X_pow_eq_monomial, map_pow, MvPolynomial.eval_X] at h0
         exact pow_ne_zero D hj h0
     · refine exists_congr fun D => ?_
-      let v (t : G D) (r : monomsOfDeg n D) := MvPolynomial.coeff r.1 (c1_m t.1.2.2 1 * c1_F x
-        t.1.1)
+      let v (t : G D) (r : monomsOfDeg n D) := (c1_m t.1.2.2 1 * c1_F x
+        t.1.1).coeff r.1
       simp only [kp]; rw [← c1_1 v]; refine ⟨fun hD => eq_top_iff.2 fun u _ => ?_, ?_⟩
       · let L : MvPolynomial (Fin n) ℂ →ₗ[ℂ] monomsOfDeg n D → ℂ :=
-          ⟨⟨fun q r => MvPolynomial.coeff r.1 q, fun _ _ => funext fun _ => by simp⟩,
+          ⟨⟨fun q r => q.coeff r.1, fun _ _ => funext fun _ => by simp⟩,
             fun _ _ => funext fun _ => by simp⟩
         rw [show u = ∑ r : monomsOfDeg n D, u r • L (c1_m r.1 1) from funext fun r₀ => by
           simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, L, LinearMap.coe_mk,
@@ -580,7 +580,7 @@ private lemma multihomog_proj_elim {ι : Type*} {m n : ℕ} (w : ι → Fin m �
         rintro _ ⟨_, ⟨_, d, s, ⟨P, hP, rfl⟩, fd, el, hs, rfl⟩, rfl⟩
         rcases (hS P hP).2 with ⟨dy, hdy⟩; by_cases hz : c1_F x P = 0
         · simp [hz]
-        · have ⟨b, hb⟩ : ∃ b, MvPolynomial.coeff b (c1_F x P) ≠ 0 := by
+        · have ⟨b, hb⟩ : ∃ b, (c1_F x P).coeff b ≠ 0 := by
             by_contra h; exact hz (MvPolynomial.ext _ _ fun b => not_not.1 fun e => h ⟨b, e⟩)
           have : dy = d := (c1_h x hdy hb).symm.trans (fd hb); subst this
           exact Submodule.subset_span ⟨⟨(P, dy, s), hP, hdy, el, hs⟩, rfl⟩
@@ -2608,9 +2608,9 @@ private lemma c3_8 (k : ℕ) (a : monomsOfDeg 4 k → ℂ) : (c3_L k a).IsHomoge
     rw [Finsupp.degree_eq_weight_one]; exact (mem_monomsOfDeg u.1).1 u.2)
 private lemma c3_hz (k : ℕ) (a : monomsOfDeg 4 k → ℂ) : c3_L k a = 0 ↔ a = 0 := by
   refine ⟨fun h => funext fun u => ?_, fun h => by simp [c3_L, h]⟩
-  have hc := congr_arg (MvPolynomial.coeff u.1) h
+  have hc := congr_arg (fun p => p.coeff u.1) h
   simp only [c3_L, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
-    MvPolynomial.coeff_zero] at hc
+    MvPolynomial.coeff_zero, Finsupp.zero_apply] at hc
   rwa [Finset.sum_eq_single u (fun _ _ e => if_neg fun q => e (Subtype.ext q)) (by simp), if_pos
     rfl] at hc
 private lemma c3_c3 (k : ℕ) : 6 * Nat.choose (k + 3) 3 = (k + 3) * (k + 2) * (k + 1) := by
@@ -2756,7 +2756,7 @@ private lemma c3_M {n : ℕ} (i : Fin n) (F : c3_e n) (v : Fin n →₀ ℕ) : (
     · rfl
   · intro h; simp [MvPolynomial.notMem_support_iff.1 h]
 private lemma c3_pC {n : ℕ} (i : Fin n) (a : ℂ) : c3_c i (c3_C a : c3_e n) = 0 := by
-  ext v; rw [c3_M, MvPolynomial.coeff_zero, MvPolynomial.coeff_C, if_neg
+  ext v; rw [c3_M, MvPolynomial.coeff_zero, Finsupp.zero_apply, MvPolynomial.coeff_C, if_neg
     fun h => by simpa using DFunLike.congr_fun h.symm i, mul_zero]
 private lemma c3_pa {n : ℕ} (i : Fin n) (P Q : c3_e n) : c3_c i (P + Q) = c3_c i P + c3_c i Q :=
     by ext; simp [c3_M, mul_add]
@@ -2782,7 +2782,8 @@ private lemma c3_px {n : ℕ} (i j : Fin n) (P : c3_e n) : c3_c i (P * c3_X j) =
     · simp [hv]
     · rw [if_pos hv, tsub_add_cancel_of_le (Finsupp.single_le_iff.2 (c3_H hv)), Finsupp.tsub_apply,
         Finsupp.single_eq_same, show v j - 1 + 1 = v j by omega]; push_cast; ring
-  · simp only [h, ↓reduceIte, MvPolynomial.coeff_zero, add_zero, Finsupp.add_apply, c3_V h]
+  · simp only [h, ↓reduceIte, MvPolynomial.coeff_zero, Finsupp.zero_apply, add_zero,
+      Finsupp.add_apply, c3_V h]
     by_cases hv : v j = 0
     · simp [hv]
     · rw [if_pos hv, if_pos hv, Finsupp.tsub_apply, c3_V (Ne.symm h), tsub_zero,
@@ -2804,8 +2805,9 @@ private lemma c3_ep {n s : ℕ} (hs : 1 ≤ s) {F : c3_e n} (hF : F.IsHomogeneou
     by_contra H; have hw := hF hu
     simp [show u = 0 from Finsupp.ext fun i => c3_g fun h => H ⟨i, h⟩] at hw; omega
   refine ⟨i, fun hp => mul_ne_zero (Nat.cast_ne_zero.2 hi) hu ?_⟩
-  have hc := congr_arg (MvPolynomial.coeff (u - c3_u i)) hp
-  rwa [c3_M, MvPolynomial.coeff_zero, tsub_add_cancel_of_le (Finsupp.single_le_iff.2 (c3_H hi)),
+  have hc := congr_arg (fun p => p.coeff (u - c3_u i)) hp
+  rwa [c3_M, MvPolynomial.coeff_zero, Finsupp.zero_apply,
+    tsub_add_cancel_of_le (Finsupp.single_le_iff.2 (c3_H hi)),
     Finsupp.tsub_apply, Finsupp.single_eq_same, show u i - 1 + 1 = u i by omega] at hc
 private lemma c3_T {n : ℕ} (F : c3_e n) {g : ℂ → Fin n → ℂ} {z : ℂ} (hd : DifferentiableAt ℂ g z) :
     HasDerivAt (fun w => c3_b (g w) F) (∑ i, c3_b (g z) (c3_c i F) * deriv g z i) z := by
