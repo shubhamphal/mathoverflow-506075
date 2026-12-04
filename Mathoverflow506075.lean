@@ -380,7 +380,7 @@ private lemma c1_Y {m n : ℕ} (P : MvPolynomial (Fin m ⊕ Fin n) ℂ)
     by_cases hv : v = b <;> simp [hv, MvPolynomial.coeff_monomial]
 private lemma c1_z {m n : ℕ} (x : Fin m → ℂ) (P : MvPolynomial (Fin m ⊕ Fin n) ℂ)
     (b : Fin n →₀ ℕ) : c1_e x (c1_y P b) = (c1_F x P).coeff b := by
-  rw [c1_y, ← MvPolynomial.coeff_map]; congr 1
+  rw [c1_y, ← MvPolynomial.coeff_map]; apply congrArg (fun p : MvPolynomial _ _ => p.coeff b)
   rw [c1_F, MvPolynomial.bind₁, MvPolynomial.map_eval₂Hom]
   exact MvPolynomial.eval₂Hom_congr (RingHom.ext fun _ => by simp)
     (funext fun s => by cases s <;> simp) rfl
